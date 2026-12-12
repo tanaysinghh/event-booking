@@ -29,4 +29,8 @@ public class AuthService {
 		return new AuthResult(tokens.issue(user), user);
 	}
 
+	public AuthResult login(String email, String password) {
+		throw new UnsupportedOperationException("not implemented yet");
+	}
+
 }

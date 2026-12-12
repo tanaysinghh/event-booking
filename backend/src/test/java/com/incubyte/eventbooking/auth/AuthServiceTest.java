@@ -1,6 +1,7 @@
 package com.incubyte.eventbooking.auth;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.ArgumentMatchers.eq;
@@ -9,6 +10,7 @@ import static org.mockito.Mockito.when;
 import java.time.Clock;
 import java.time.Instant;
 import java.time.ZoneOffset;
+import java.util.Optional;
 
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -17,6 +19,9 @@ import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
 import org.springframework.security.crypto.password.PasswordEncoder;
+
+import com.incubyte.eventbooking.common.ApiException;
+import com.incubyte.eventbooking.common.ErrorCode;
 
 @ExtendWith(MockitoExtension.class)
 class AuthServiceTest {
@@ -51,6 +56,37 @@ class AuthServiceTest {
 		assertThat(result.user().passwordHash()).isNotEqualTo("s3cret-pass");
 		assertThat(encoder.matches("s3cret-pass", result.user().passwordHash())).isTrue();
 		assertThat(result.token().value()).isEqualTo("signed.jwt");
+	}
+
+	@Test
+	void loginWithTheRightPasswordReturnsAToken() {
+		User asha = new User(1, "Asha", "asha@example.com", encoder.encode("s3cret-pass"), Role.USER, NOW);
+		when(users.findByEmail("asha@example.com")).thenReturn(Optional.of(asha));
+		when(tokens.issue(asha)).thenReturn(new IssuedToken("signed.jwt", NOW.plusSeconds(3600)));
+
+		AuthResult result = service.login("asha@example.com", "s3cret-pass");
+
+		assertThat(result.user()).isEqualTo(asha);
+		assertThat(result.token().value()).isEqualTo("signed.jwt");
+	}
+
+	@Test
+	void loginWithAWrongPasswordIsRejectedAsInvalidCredentials() {
+		User asha = new User(1, "Asha", "asha@example.com", encoder.encode("s3cret-pass"), Role.USER, NOW);
+		when(users.findByEmail("asha@example.com")).thenReturn(Optional.of(asha));
+
+		assertThatThrownBy(() -> service.login("asha@example.com", "wrong-pass"))
+			.isInstanceOfSatisfying(ApiException.class,
+					e -> assertThat(e.code()).isEqualTo(ErrorCode.INVALID_CREDENTIALS));
+	}
+
+	@Test
+	void loginWithAnUnknownEmailIsRejectedTheSameWay() {
+		when(users.findByEmail("nobody@example.com")).thenReturn(Optional.empty());
+
+		assertThatThrownBy(() -> service.login("nobody@example.com", "s3cret-pass"))
+			.isInstanceOfSatisfying(ApiException.class,
+					e -> assertThat(e.code()).isEqualTo(ErrorCode.INVALID_CREDENTIALS));
 	}
 
 }
