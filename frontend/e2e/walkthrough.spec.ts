@@ -148,7 +148,12 @@ for (const width of [360, 768, 1280]) {
     test.skip(!ADMIN_EMAIL || !ADMIN_PASSWORD, 'load backend/.env into the environment first')
     const context = await browser.newContext({ viewport: { width, height: 900 } })
     const page = await context.newPage()
-    const shot = (name: string) => page.screenshot({ path: `${SHOTS}/${width}-${name}.png`, fullPage: true })
+    // Capture settled screens only: wait until no loading message remains.
+    const settled = (p: Page) => expect(p.getByText(/^Loading/)).toHaveCount(0)
+    const shot = async (name: string) => {
+      await settled(page)
+      await page.screenshot({ path: `${SHOTS}/${width}-${name}.png`, fullPage: true })
+    }
 
     await page.goto('/login')
     await shot('login')
@@ -162,6 +167,7 @@ for (const width of [360, 768, 1280]) {
 
     const admin = await (await browser.newContext({ viewport: { width, height: 900 } })).newPage()
     await logIn(admin, ADMIN_EMAIL, ADMIN_PASSWORD)
+    await settled(admin)
     await admin.screenshot({ path: `${SHOTS}/${width}-events-admin.png`, fullPage: true })
     await admin.getByRole('link', { name: 'New event' }).click()
     await expect(admin.getByRole('heading', { name: 'New event' })).toBeVisible()

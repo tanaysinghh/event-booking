@@ -32,10 +32,11 @@ export function AppShell() {
             )}
           </div>
           <div className="order-2 flex items-center gap-1 sm:order-3">
+            {/* Below 400 px the name is for screen readers only, so the header keeps to two rows. */}
             <span className="flex items-center gap-1 text-sm text-ink">
-              <UserCircle size={20} aria-hidden="true" />
+              <UserCircle size={20} aria-hidden="true" className="hidden min-[400px]:block" />
               <span className="sr-only">Signed in as </span>
-              <span className="max-w-[9rem] truncate">{session?.user.name}</span>
+              <span className="sr-only max-w-[9rem] truncate min-[400px]:not-sr-only">{session?.user.name}</span>
             </span>
             <button type="button" onClick={logout} className="flex min-h-11 items-center gap-1 rounded-full px-3 text-sm font-semibold hover:bg-paper-deep/60">
               <SignOut size={18} aria-hidden="true" /> Log out
