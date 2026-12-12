@@ -10,6 +10,15 @@ Deadline: **13 Dec 2026, 22:00 IST**. Budget: about 13 focused hours.
 - **Deviation:** T3.5's check that cancelled bookings stay in My Bookings moved to T3.6, which builds that endpoint. The seat cap is migration V4 and the soft delete V5 (D-17).
 - **Next:** M4 (frontend), then M5.
 
+## Status (end of Phase 3, 12 Dec 2026)
+
+- **M4 done**, all of T4.1–T4.9: register and login, the events dashboard with paging, search and filters, booking with an Admit-N picker and an exact total, My Bookings with cancel, and admin create, edit, delete and add seats.
+- Frontend: 80 Vitest tests, about 98.7% line coverage; `tsc -b` and the build are clean.
+- The Playwright walkthrough (T5.1, built early) passes against the running app, with every screen at 360, 768 and 1280 px.
+- Backend unchanged: 33 unit and 138 integration tests.
+- Nothing cut.
+- **Next (Phase 4):** README with screenshots and My AI Usage, the test report snapshot, the optional deploy.
+
 ## Overview
 
 Build the API first, as thin vertical slices. The first milestone (M1) makes **register → log in → admin creates event → list → book** work end to end through HTTP against real PostgreSQL. Later milestones harden the rules and add the remaining endpoints. Then the SPA repeats the same walking skeleton first, before search, bookings, admin edit and polish. Delivery work (report, README, transcripts, optional deploy) comes last.

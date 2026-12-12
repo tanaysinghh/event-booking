@@ -31,4 +31,5 @@ Behaviour lives in `SPEC.md` (rule ids such as B7), work order in `PLAN.md`, rea
 - Backend tests and coverage: `cd backend && ./mvnw verify` (Docker must be running for Testcontainers). One test: `./mvnw test -Dtest=XTest` for a unit test, or `./mvnw verify -Dit.test=XIT -Dtest=none -Dsurefire.failIfNoSpecifiedTests=false` for an integration test.
 - Local database: `docker compose -f backend/compose.yaml up -d`, with `POSTGRES_PASSWORD` set in the shell.
 - Backend run: `cd backend && ./mvnw spring-boot:run` (needs the env vars listed in `.env.example`)
-- Frontend: `cd frontend && npm run dev | npm test | npm run build`
+- Frontend: `cd frontend && npm run dev | npm test | npm run coverage | npm run typecheck | npm run build`
+- End-to-end: start the API and `npm run dev`, then `cd frontend && npx playwright test` against an empty database (`frontend/e2e/README.md`).

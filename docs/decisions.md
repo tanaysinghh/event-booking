@@ -301,6 +301,17 @@ The candidate's review of the Phase 1 plan found these problems. Each is fixed i
   - gray tagline text sat on marigold;
   - a global reduced-motion kill switch was replaced by dropping only the press-scale.
 - **Kept on purpose:** the detector's `cream-palette` warning. The warm paper is the pinned "box office ticket" direction (D-19), and Impeccable's own rule is that a pinned brief wins over a saturated-pattern warning.
+- **/review findings, fixed test-first:**
+  - a `Math.floor` mutant in `toPaise` survived all tests, so a ₹19.99 case was added;
+  - the cancel and delete confirmation question was not announced with its buttons, so they are now a labelled group;
+  - booking the last seat hid the "Booked" confirmation;
+  - the phone header took three rows with long names;
+  - two form tests needed more than Vitest's 5 s under load, so `testTimeout` is now 15 s.
+- **/review, deferred:**
+  - `BookAction` reads the clock during render: a stale "Book" only lasts until the server's 409 `EVENT_ALREADY_STARTED`, which is shown.
+  - `useLoader` sets "loading" inside an effect, which is intended.
+  - After a session ends, login returns to the events page rather than the previous page.
+- **API:** no bug found. The client's millisecond day bounds and inclusive price filters were checked against the live API.
 - **Playwright walkthrough** (`frontend/e2e/walkthrough.spec.ts`): register, wrong password, admin creates four events, search, book, sold out, My Bookings, cancel, edit, add seats, a refused delete and a successful one. Then every screen at 360, 768 and 1280 px, with checks that nothing scrolls sideways and no input spills out of its form. Screenshots are in `docs/screenshots/`. The run expects an empty database (`frontend/e2e/README.md`).
 
 ## D-20 Frontend technical decisions
