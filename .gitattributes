@@ -1,0 +1,19 @@
+# Store text with LF so the Maven wrapper (mvnw) and shell scripts run on Linux/macOS
+# even though the repository is authored on Windows (core.autocrlf=true here).
+* text=auto eol=lf
+
+# Windows scripts must keep CRLF
+*.cmd text eol=crlf
+*.bat text eol=crlf
+*.ps1 text eol=crlf
+
+# Binary files
+*.png binary
+*.jpg binary
+*.jpeg binary
+*.gif binary
+*.pdf binary
+*.jar binary
+
+# AI transcripts must be byte-for-byte as exported: no line-ending normalisation
+prompts/** -text

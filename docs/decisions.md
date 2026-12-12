@@ -1,0 +1,257 @@
+# Decisions
+
+Each entry gives the options considered, the choice made and the reason. Facts about versions and platforms were checked against official documentation on 12 December 2026 (sources at the end). Anything not verified is marked **unverified**.
+
+---
+
+## D-01 Backend language: Java, not Node, Python or Ruby
+
+- **Brief:** lists Node.js/TypeScript, Python or Ruby for the backend.
+- **Exception:** Incubyte gave the candidate freedom to use any stack for this assessment.
+- **Choice:** Java 21 with Spring Boot.
+- **Reason:** Java is one of the candidate's strongest languages, so every line can be explained and defended in the interview. Spring gives mature, well-documented building blocks for exactly what this brief stresses: security, transactions and validation. Everything else in the brief still applies.
+
+## D-02 Framework and test library versions
+
+- **Options:** Spring Boot 3.5.x (JUnit 5; its open-source support line has ended, 3.5.16 being its final OSS release), 4.1.x, or 4.2.x (current stable).
+- **Choice:** Spring Boot **4.2.x** (4.2.0 at the time of writing), Java 21 (Temurin 21.0.5 is installed). Pin the exact patch version at scaffold time.
+- **Consequence:** Boot 4.2 manages **JUnit Jupiter 6.1.3**, not JUnit 5. The project brief asked for "JUnit 5". JUnit 6 keeps the same Jupiter programming model (`@Test`, assertions, extensions), so the tests read the same. Staying on JUnit 5 would mean an unsupported Boot 3.5 line, which is a worse trade.
+- **Other managed versions** (Boot 4.2.0): Spring Security 7.2.0, Flyway 12.11.0, PostgreSQL JDBC 42.7.14, Testcontainers 2.0.5, AssertJ 3.27.7, Mockito 5.24.0, Jackson 3 (`tools.jackson`) 3.1.8.
+
+## D-03 Build tool: Maven, through its wrapper
+
+- **Options:** Maven or Gradle. Neither is installed globally, so a wrapper is required either way.
+- **Choice:** Maven with the Maven Wrapper (`mvnw`, `mvnw.cmd`, `.mvn/wrapper`). It comes from Spring Initializr when the backend is scaffolded in Phase 2. No global install is needed by the candidate or a reviewer.
+- **Reason:** Initializr's default and the more widely read build file. JaCoCo and the Surefire HTML report plugin are standard Maven plugins. Gradle's speed advantage does not matter for a project this size.
+- **Windows note:** `.gitattributes` forces LF for `mvnw`, so it runs on Linux and macOS even though Git on this machine converts to CRLF (`core.autocrlf=true`, seen in the commit rehearsal).
+
+## D-04 Project folder inside OneDrive
+
+The project lives in `C:\Users\tanay\OneDrive\Desktop\...` and must not move.
+
+- **Risks:**
+  - OneDrive tries to upload `node_modules` (tens of thousands of files) and `target/`, which wastes CPU and bandwidth.
+  - Its file locks cause `EPERM`/`EBUSY` errors during `npm install`, Vite builds and Maven `clean`.
+  - Syncing `.git` while Git writes to it can create conflict copies (e.g. `index-PCNAME`), which can corrupt the repository.
+  - "Files On-Demand" can turn files into cloud-only placeholders.
+- **Mitigation (simplest first):**
+  1. **Pause OneDrive syncing** for the working sessions: tray icon → Pause syncing → 24 hours. Resume only when no build or Git operation is running.
+  2. Right-click the project folder → **Always keep on this device**, so no file becomes a placeholder.
+  3. If `EPERM` errors still happen, close editors and file watchers on the folder and retry. As a last resort, move `node_modules` outside OneDrive with a directory junction (`mklink /J`). **Unverified:** that OneDrive skips junction targets. Test before relying on it.
+- **Backup:** GitHub is the real backup, not OneDrive. Do not use OneDrive's "Choose folders" to exclude the folder: that deletes the local copy.
+
+## D-05 Authentication
+
+- **Options for issuing and checking tokens:**
+  - (a) Spring Security's OAuth2 Resource Server, with `NimbusJwtEncoder`/`NimbusJwtDecoder` and an HMAC key.
+  - (b) The `jjwt` library plus a hand-written filter.
+  - (c) Server sessions with cookies.
+- **Choice:** (a). One symmetric key signs **HS256** JWTs.
+  - Issue: `NimbusJwtEncoder.withSecretKey(key)` (builder added in Spring Security 7.0; its default algorithm is HS256).
+  - Verify: `NimbusJwtDecoder.withSecretKey(key)`. This must be a `JwtDecoder` bean: Boot's `spring.security.oauth2.resourceserver.jwt.*` properties have no secret-key option, and the decoder trusts only RS256 by default. **Unverified:** the decoder's exact `macAlgorithm(...)` builder call. Confirm it in the Javadoc during Phase 2.
+- **Reason:** the brief asks for token-based authentication. Spring's own JWT support needs no extra library and no hand-written filter, which leaves less security code to get wrong. Cookie sessions would not be "token-based" and would also need CSRF protection.
+- **Token contents:** `sub` = user id, `role` = `USER` or `ADMIN`, `iat`, `exp`. A `JwtAuthenticationConverter` maps the `role` claim to the authority `ROLE_<role>`.
+- **Lifetime:** **60 minutes**, no refresh token. That is long enough for a review session, and a stolen token is only useful for a short time. Refresh tokens are out of scope.
+- **Secret:** read from the `JWT_SECRET` environment variable, at least 32 bytes. The app refuses to start without it.
+- **Password hashing:**
+  - Options: BCrypt (in Spring Security, no extra dependency), Argon2 (needs BouncyCastle), PBKDF2.
+  - Choice: **BCrypt**, through Spring's `BCryptPasswordEncoder` at its default cost (10).
+  - BCrypt only reads the first 72 bytes of a password, so passwords are limited to 8–72 characters and at most 72 bytes in UTF-8.
+- **Where the client keeps the token:**
+  - Options:
+    - Memory only: safest against XSS, but lost on reload.
+    - `sessionStorage`: one tab only.
+    - `localStorage`: survives reloads and tabs.
+    - `httpOnly` cookie: not readable by scripts, but needs CSRF protection and cross-site cookie settings when the API is on another domain.
+  - Choice: **`localStorage`**, with the 60-minute expiry.
+  - The trade-off: any XSS could read the token. Mitigations:
+    - React escapes output, and `dangerouslySetInnerHTML` is never used.
+    - The token is short-lived.
+    - The client drops the token on any 401.
+  - The UX benefit (staying logged in across reloads and new tabs) was worth that for a demo.
+- **Admin creation:**
+  - Options: a registration flag (rejected: it lets anyone choose their role), a seeded SQL migration (rejected: it puts a known password hash in the repo), or a startup bootstrap from environment variables.
+  - Choice: on startup, if `ADMIN_EMAIL` and `ADMIN_PASSWORD` are set and no user has that email, create an `ADMIN` user.
+  - No endpoint ever creates or promotes an admin.
+  - **Registration always creates `USER`.** The request DTO has no role field, and a test sends `"role":"ADMIN"` and asserts `USER`.
+
+## D-06 Preventing overselling, and double cancellation
+
+| Option | How it works | Verdict |
+|---|---|---|
+| **Conditional atomic UPDATE** | `UPDATE events SET seats_available = seats_available - :n WHERE id = :id AND seats_available >= :n AND starts_at > :now`. 1 row = success, 0 rows = reject. | **Chosen** |
+| Pessimistic lock | `SELECT … FOR UPDATE`, check in Java, then UPDATE | Correct, but two round trips, and the row lock is held while Java runs |
+| Optimistic `@Version` | Read version, update `WHERE version = :v`, retry on conflict | Under contention for the last seats most requests fail and need retry loops |
+| SERIALIZABLE isolation | Database detects conflicting transactions | Correct, but every caller must retry on SQLSTATE 40001, and it is harder to reason about |
+
+- **Why the atomic UPDATE:**
+  - The check and the change happen in one statement. PostgreSQL takes the row lock, and under the default READ COMMITTED a waiting UPDATE re-checks its `WHERE` clause against the newly committed row. So two requests for the last seat cannot both succeed, and there are no retries.
+  - A `CHECK (seats_available >= 0)` constraint is a second line of defence.
+- **Atomicity with the booking record:** the seat UPDATE and the `INSERT INTO bookings` run in one `@Transactional` service method. If the insert fails, the seat change rolls back. When the UPDATE affects 0 rows, the service re-reads the event to pick the precise error: `EVENT_NOT_FOUND`, `EVENT_ALREADY_STARTED` or `INSUFFICIENT_SEATS`. That read only chooses the message; the decision was already made atomically.
+- **Two simultaneous cancellations of one booking:**
+  - The cancel runs `UPDATE bookings SET status = 'CANCELLED', cancelled_at = :now WHERE id = :id AND user_id = :uid AND status = 'CONFIRMED'`.
+  - Only if exactly 1 row changes does it run `UPDATE events SET seats_available = seats_available + :tickets WHERE id = :eventId`, in the same transaction.
+  - The second concurrent cancel waits for the row lock, re-checks `status = 'CONFIRMED'`, finds it false and changes 0 rows. It then returns `BOOKING_ALREADY_CANCELLED`, so seats are returned exactly once.
+- **Overwriting seats from other writes:** the update endpoint (`PUT`) cannot change seats (see D-12), and its SQL never writes `seats_available`. So an admin edit cannot overwrite a concurrent booking's decrement. `add-seats` uses `seats_available = seats_available + :n`.
+- **Deleting an event while someone books it:** the delete first locks the event row (`SELECT … FOR UPDATE`) and only then counts confirmed bookings. Bookings lock the same row through their UPDATE, so the two are serialised.
+
+## D-07 Data access and migrations
+
+- **Data access options:**
+  - (a) JPA/Hibernate
+  - (b) Spring Data JDBC
+  - (c) Spring's `JdbcClient` with hand-written SQL
+- **Choice:** (c) **`JdbcClient`** behind small repository classes, one per table.
+- **Reason:**
+  - The concurrency design depends on exact SQL: conditional UPDATEs and row counts. JPA's dirty checking writes back every mapped column by default, which could silently write a stale `seats_available`. Its persistence context also goes stale after bulk updates.
+  - With three tables, plain SQL is short, visible in code review, and easy to defend.
+  - Spring Data JDBC also saves whole aggregates, which has the same stale-write risk.
+- **Migrations options:** Flyway (plain versioned SQL) or Liquibase (XML/YAML/SQL changelogs with rollback metadata).
+- **Choice:** **Flyway**, with plain SQL files `V1__users.sql`, `V2__events.sql`, `V3__bookings.sql`, added slice by slice.
+  - The SQL-first style matches `JdbcClient`, and the constraints that back the business rules sit in plain SQL.
+  - Boot 4 needs `spring-boot-starter-flyway` **plus** `org.flywaydb:flyway-database-postgresql`.
+- **IDs:** `BIGINT GENERATED ALWAYS AS IDENTITY`. These are simpler than UUIDs and readable in tests. Guessable ids are harmless because every booking action checks ownership.
+
+## D-08 Time
+
+- **Storage:** `TIMESTAMPTZ` columns, which PostgreSQL stores as UTC. Java uses `Instant` everywhere in the domain.
+- **API input:** ISO-8601 **with an offset**, e.g. `2026-12-20T19:30:00+05:30` or `…Z`. A timestamp without an offset is rejected (400), because it is ambiguous.
+- **API output:** always UTC, e.g. `2026-12-20T14:00:00Z`. The browser shows it in the user's local time zone.
+- **Which clock decides "already started":** the **API server's** `java.time.Clock`, injected as a Spring bean (`Clock.systemUTC()` in production).
+  - The service passes `now` into SQL as a parameter, rather than calling `now()` in the database, so a single, testable clock decides.
+  - An event has started when `starts_at <= now`. "Upcoming" means `starts_at > now`.
+  - The frontend disables the Book and Cancel buttons using the browser's clock, for UX only; the server decides.
+- **Tests:** they swap in a fixed or mutable `Clock` bean, so "event has started" is tested by moving the clock, not by waiting.
+
+## D-09 Money
+
+- **Options:** `double` (rejected: binary floating point, so 0.1 + 0.2 ≠ 0.3), integer minor units (`long` paise), or `BigDecimal` with `NUMERIC`.
+- **Choice:** **`BigDecimal`** in Java and **`NUMERIC(10,2)`** in PostgreSQL. Booking totals use `NUMERIC(12,2)`.
+  - The total is `unitPrice.multiply(BigDecimal.valueOf(tickets))`, which is exact.
+  - JSON carries amounts as numbers with two decimals, e.g. `1499.50`. Jackson reads JSON numbers straight into `BigDecimal` without going through `double`.
+  - Input with more than 2 decimal places is rejected.
+- **Currency:** a single currency, **INR**, fixed in configuration and shown by the UI (`₹1,499.50`). It is not stored per event: multi-currency is not in the brief.
+- **Price snapshot:** each booking stores `unit_price`, copied from the event at booking time. Later price edits do not change existing bookings.
+
+## D-10 Error format
+
+- **Options:** a custom `{error, message}` object, or RFC 9457 Problem Details (`application/problem+json`, built into Spring as `ProblemDetail`).
+- **Choice:** **Problem Details** with two extension members: a stable machine-readable `code`, and `errors` (a list of field errors, for validation failures only).
+  ```json
+  {
+    "type": "about:blank",
+    "title": "Conflict",
+    "status": 409,
+    "detail": "Only 3 seats are available for this event.",
+    "instance": "/api/events/7/book",
+    "code": "INSUFFICIENT_SEATS"
+  }
+  ```
+- **Coverage:** the same shape for every error, including 401 and 403 from Spring Security (custom `AuthenticationEntryPoint` and `AccessDeniedHandler`) and unexpected 500s (no stack trace or SQL in the body).
+- **Codes and statuses:** listed in SPEC.md §5. A `code` never changes once published; `detail` text may.
+
+## D-11 Test strategy
+
+| Level | Tooling | What it covers |
+|---|---|---|
+| Unit | JUnit Jupiter 6, AssertJ, Mockito | Service rules with repository fakes or mocks (validation, error selection, price maths, clock decisions), JWT issuing and parsing |
+| Web slice | `@WebMvcTest` + Spring Security test | Request mapping, validation → 400 shape, 401/403, status codes and the JSON error shape |
+| Integration, real PostgreSQL | `@SpringBootTest` + **Testcontainers** (`org.testcontainers.postgresql.PostgreSQLContainer` with `@ServiceConnection`), Flyway migrations applied | Repositories' SQL, database constraints, the full HTTP flows, and **concurrency** |
+| Concurrency | Integration test using `ExecutorService` + `CountDownLatch` | 20 threads each book 1 ticket for an event with 5 seats: exactly 5 bookings, 15 `INSUFFICIENT_SEATS`, seats = 0. Two threads cancel the same booking: one success, one `BOOKING_ALREADY_CANCELLED`, seats returned once. |
+| Frontend unit and component | Vitest + React Testing Library (+ `@vitest/coverage-v8`) | Forms, Book button disabled rules (sold out or started), Cancel visibility, API client 401 handling |
+| End to end (cuttable) | Playwright | Register → login → admin creates event → user books → cancels |
+
+- **Why Testcontainers rather than a Neon test branch:**
+  - The Docker daemon was confirmed working (Docker Desktop 29.8.2, WSL2).
+  - Testcontainers gives every run a clean, local, free PostgreSQL. It needs no network or secrets, and a reviewer can run it with Docker alone.
+  - A Neon test branch stays a documented fallback only if Docker becomes unavailable. It would be pointed to via `SPRING_DATASOURCE_*` variables.
+- **Why not H2:** the brief rejects in-memory databases. The concurrency behaviour also depends on PostgreSQL's locking.
+- **Reports:**
+  - `./mvnw verify` produces the Surefire XML and HTML test report (`maven-surefire-report-plugin`) and the **JaCoCo** coverage report (`target/site/jacoco/index.html`).
+  - The frontend runs `vitest run --coverage`.
+  - A snapshot of these reports goes into `docs/test-report/` for the README, because the brief asks for "a test report showing the results".
+- **Coverage target:** at least 85% line coverage for the backend. A JaCoCo `check` fails the build below 80%.
+
+## D-12 Gaps the brief leaves open
+
+- **Deleting an event that has bookings:**
+  - Options: cascade-delete everything, soft-delete, or refuse.
+  - Choice: **refuse with 409 `EVENT_HAS_BOOKINGS`** while any CONFIRMED booking exists. If there are none, delete the event together with its cancelled bookings (FK `ON DELETE CASCADE`).
+  - Reason: silently destroying paid bookings is worse than asking the admin to wait. A "cancel event and refund" flow is out of scope.
+- **Can PUT change the seat count?**
+  - **No.** `PUT` updates code, name, venue, category, date/time and price. Any `seatsAvailable` field in its body is ignored.
+  - Seats change only through `add-seats`, bookings and cancellations. Each of those is a relative, atomic SQL update, so no request can overwrite another's change (see D-06).
+  - `add-seats` only adds (1 to 100,000 per call). Reducing capacity is out of scope.
+- **Does search include past events?**
+  - **No.** List and search both return upcoming events only (`starts_at > now`), because the UI's purpose is booking.
+  - A date range in the past simply returns nothing.
+- **How filters combine:**
+  - Every filter is optional, and they combine with **AND**.
+  - `name` and `venue` are case-insensitive substring matches; `%` and `_` in the input are treated literally.
+  - `category` is an exact match.
+  - `from`/`to` bound `starts_at` inclusively, and `minPrice`/`maxPrice` bound `ticket_price` inclusively.
+  - `from > to` or `minPrice > maxPrice` → 400.
+- **Pagination:**
+  - Options: none, offset (`page`/`size`), or cursor.
+  - Choice: **offset**, with `page` (0-based, default 0) and `size` (default 20, max 100). The response envelope is `{items, page, size, totalItems, totalPages}`.
+  - Results are sorted by `starts_at ASC, id ASC` so pages are stable.
+  - `GET /api/bookings/me` is not paginated: a user's bookings are few. Newest first.
+  - Pagination is on the cut list (it is not in the brief).
+- **Who may view or cancel which booking:**
+  - A user sees only their own bookings, through `/api/bookings/me`. There is no endpoint that lists all bookings.
+  - Only the booking's owner can cancel it, not even an admin, as the brief says "only the user who made it". Others get **403 `NOT_BOOKING_OWNER`**.
+  - Any authenticated user, admins included, may book.
+- **Can GET /api/events be used without logging in?** No. The brief lists it under "Events (Protected)", so the SPA shows the login page first.
+- **Event code format:**
+  - 3–20 characters of `A–Z`, `0–9` and `-`. Input is trimmed and upper-cased, so uniqueness is case-insensitive.
+  - Enforced by a `UNIQUE` constraint. A unique-violation error from the database is mapped to 409 `EVENT_CODE_TAKEN`, which also covers two admins racing for the same code.
+- **Categories:** `CONCERT`, `CONFERENCE`, `SPORTS`, `THEATRE`, `OTHER`. The brief's list is "e.g.", so `OTHER` avoids forcing a wrong label.
+- **Creating or moving an event into the past:** rejected (400). Such an event could never be booked.
+
+## D-13 Deployment (plan only; optional in the brief)
+
+- **Frontend:** **Vercel**, using the Vite preset (build `npm run build`, output `dist`).
+  - Needs a SPA rewrite (`/(.*)` → `/index.html`) so deep links like `/bookings` work.
+  - The API address comes from the build-time variable `VITE_API_BASE_URL`.
+- **API options:**
+
+| Option | Cost | Cold start / limits | Notes |
+|---|---|---|---|
+| **Vercel container runtime + Services** (Dockerfile) | Hobby plan; billed on Active CPU | Scales down after 5 min without traffic (production), then a JVM start on the next request. Default 2 GB / 1 vCPU, 300 s max duration (Hobby) | **Beta**. Lets `/api/*` be rewritten to the backend service on the same origin, so no CORS. |
+| Render free web service | Free, 750 instance-hours/month | Spins down after 15 min idle; spin-up ≈ 1 min; 512 MB RAM, 0.1 CPU | Mature. 512 MB is tight for a JVM (needs `-Xmx` around 300 MB). Docker on the free tier is **unverified**. |
+| Koyeb free instance | Free, one per organisation | 512 MB, 0.1 vCPU; scales to zero after 1 h idle; Frankfurt or Washington only | Far from the database region. |
+
+- **Choice:** try **Vercel Services** with a container for the API first, **timeboxed to 45 minutes**. If the beta runtime gets in the way, deploy to **Render free** instead and set CORS for the Vercel origin.
+- **Database:** Neon free plan, region **`aws-ap-southeast-1` (Singapore)**.
+  - Neon offers no Indian region. Singapore is the nearest to the candidate and to reviewers in India.
+  - Put the API in the same region (Vercel `sin1`, or Render Singapore) to keep each query fast.
+  - Neon's free compute scales to zero after 5 minutes and wakes in a few hundred ms. The JVM start dominates the cold start, not the database.
+- **Database connection:**
+  - A long-lived JVM with its own small HikariCP pool (max 5) uses Neon's **direct** connection with `sslmode=require`.
+  - Neon recommends its PgBouncer pooler for serverless code that opens many short connections; this API is not that.
+  - Neon also says to run migrations over the direct connection.
+- **This phase creates no cloud resources.** Deployment is the last, cuttable task in PLAN.md.
+
+## D-14 Process decisions made in place of human approval
+
+The instructions say to decide instead of waiting for approval, and to record it here.
+
+- `/spec` (Agent Skills) asks for human approval of the spec before planning. **Approved by the agent, 12 Dec 2026.** The only open question was who decides gaps (D-12), and the instructions resolve that.
+- `/spec` suggests splitting into per-module specs when capabilities are independent. **Kept one `SPEC.md`**: auth, events and bookings share one small data model and are built as thin vertical slices. The instructions also ask for a single `SPEC.md`.
+- `/plan` saves to `tasks/plan.md` by default. Per the instructions it is saved as **`PLAN.md`** in the repo root.
+- Phases are assumed to map as: Phase 2 = backend, Phase 3 = frontend, Phase 4 = end-to-end testing, docs and deployment. PLAN.md milestones follow that order.
+- Phase 1 is one commit (setup and planning only). From Phase 2 on, commits follow the test → feat → refactor rhythm, as the brief's "commit frequently" asks.
+
+---
+
+### Sources checked
+
+- Spring Boot managed dependency versions (4.2.0): https://docs.spring.io/spring-boot/appendix/dependency-versions/coordinates.html
+- Spring Boot Flyway how-to: https://docs.spring.io/spring-boot/how-to/data-initialization.html
+- Spring Security JWT resource server: https://docs.spring.io/spring-security/reference/servlet/oauth2/resource-server/jwt.html
+- `NimbusJwtEncoder` (7.x API): https://docs.spring.io/spring-security/reference/api/java/org/springframework/security/oauth2/jwt/NimbusJwtEncoder.html
+- Spring Boot Testcontainers support: https://docs.spring.io/spring-boot/reference/testing/testcontainers.html
+- Claude Code settings (`attribution`): https://code.claude.com/docs/en/settings
+- Neon regions (Neon connector `list_regions`), connection pooling: https://neon.com/docs/connect/connection-pooling, scale to zero: https://neon.com/docs/introduction/scale-to-zero
+- Vercel Vite SPA rewrites: https://vercel.com/docs/frameworks/frontend/vite; container runtime: https://vercel.com/docs/functions/runtimes/container; Services: https://vercel.com/docs/services; limits: https://vercel.com/docs/functions/limitations
+- Render free tier: https://render.com/docs/free; Koyeb instances: https://www.koyeb.com/docs/reference/instances

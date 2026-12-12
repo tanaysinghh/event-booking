@@ -1,0 +1,31 @@
+# CLAUDE.md
+
+Event Ticket Booking System: Spring Boot API in `backend/`, React SPA in `frontend/`.
+Behaviour lives in `SPEC.md` (rule ids such as B7), work order in `PLAN.md`, reasons in `docs/decisions.md`.
+
+## Rules
+
+1. **Strict TDD, one commit per step.** First commit the failing test (`test:`), then the least code that makes it pass (`feat:`), then any cleanup (`refactor:`). Before the `test:` commit, run the test and show it failing for the expected reason, not a compile or wiring error.
+   *Why:* the brief assesses a visible red-green-refactor history.
+2. **Never rewrite history.** No squash, no `--amend` on pushed commits, no rebase, no force-push.
+   *Why:* the commit history itself is assessed. A rewrite erases the TDD evidence.
+3. **Commit format.** Write the message to a file and run `git commit -F <file>`. This repo has `commit.cleanup=verbatim`. The message is a subject line, a blank line, a body, **two** blank lines, then this as the last line:
+   `Co-authored-by: Claude <AI@users.noreply.github.com>`
+   No other attribution line and no session link. Check it with `git log -1 --format=%B`.
+   *Why:* the brief requires two empty lines before the co-author trailer. Git's default cleanup would collapse them.
+4. **SOLID, with layers kept apart.** Controllers handle HTTP only: mapping, validation and status codes. Services hold the business rules and transactions. Repositories hold SQL only. Dependencies point inward, through constructor injection.
+   *Why:* each layer is testable on its own. Reviewers look for SOLID.
+5. **Comments explain why, not what.** Keep them short, and only where the code cannot say it, such as why a seat UPDATE is conditional.
+   *Why:* comments that narrate the code go stale and add noise.
+6. **`prompts/` is raw evidence.** Transcripts are copied exactly as exported. Never summarise, reformat or edit them. The only allowed change is redacting credentials, personal information (e.g. email addresses) and local file paths, keeping each file valid JSONL.
+   *Why:* the brief says edited history may lead to rejection.
+7. **No secrets in the repo.** DB URLs, the JWT secret and the admin password come from environment variables. Only `.env.example` with placeholders is committed. Check `git diff --cached` before every commit.
+   *Why:* the repository will be public.
+8. **Decisions go in `docs/decisions.md`.** Record the options, the choice and the reason. If code needs to differ from `SPEC.md`, update the spec first.
+   *Why:* the interview will ask why. The spec stays the source of truth.
+
+## Commands (available once Phase 2 scaffolds the projects)
+
+- Backend tests and coverage: `cd backend && ./mvnw verify` (Docker must be running for Testcontainers)
+- Backend run: `cd backend && ./mvnw spring-boot:run` (needs the env vars listed in `.env.example`)
+- Frontend: `cd frontend && npm run dev | npm test | npm run build`

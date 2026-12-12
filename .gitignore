@@ -1,0 +1,29 @@
+# Build output (Maven, Gradle, Vite) and test coverage
+target/
+build/
+dist/
+coverage/
+node_modules/
+
+# Environment files hold secrets; only the template is committed
+.env*
+!.env.example
+
+# Local Spring property files that hold secrets (DB URL, JWT secret, admin password)
+application-local.properties
+application-local.yml
+application-local.yaml
+application-secrets.*
+
+# Personal Claude Code settings
+.claude/settings.local.json
+
+# Private material (the assessment brief), never published
+.local/
+
+# IDE and OS clutter
+.idea/
+*.iml
+.vscode/
+.DS_Store
+Thumbs.db
