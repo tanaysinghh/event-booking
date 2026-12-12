@@ -1,9 +1,13 @@
-# Build output (Maven, Gradle, Vite) and test coverage
+# Build output (Maven, Gradle, Vite) and live test coverage.
+# Anchored, so the committed snapshot in docs/test-report/ is kept.
 target/
 build/
 dist/
-coverage/
+/frontend/coverage/
 node_modules/
+
+# Vercel CLI project link (holds project and team ids)
+.vercel/
 
 # Environment files hold secrets; only the template is committed
 .env*
@@ -27,3 +31,6 @@ application-secrets.*
 .vscode/
 .DS_Store
 Thumbs.db
+
+.vercel
+.env*
