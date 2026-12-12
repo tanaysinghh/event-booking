@@ -6,7 +6,7 @@ Deadline: **13 Dec 2026, 22:00 IST**. Budget: about 13 focused hours.
 ## Status (end of Phase 2, 12 Dec 2026)
 
 - **M0–M3 done**: every A, E, B and X rule has passing unit and/or integration tests. `./mvnw clean verify`: 33 unit, 138 integration tests; line coverage 99.2%, branch 88.3%.
-- **Nothing cut.** T0.1 for Phases 1 and 2 moves to the start of Phase 3 (D-16).
+- **Nothing cut.** Transcripts: the developer adds every one at the end of the project; T0.1 and T5.4 are no longer agent tasks (D-16).
 - **Deviation:** T3.5's check that cancelled bookings stay in My Bookings moved to T3.6, which builds that endpoint. The seat cap is migration V4 and the soft delete V5 (D-17).
 - **Next:** M4 (frontend), then M5.
 
@@ -61,7 +61,7 @@ M0 scaffold + test infra
 
 ## M0 Setup (≈ 45 min)
 
-**T0.1 Copy the previous phase's transcript into `prompts/`** (XS)
+**T0.1 Copy the previous phase's transcript into `prompts/`** (XS). **Superseded:** the developer adds all transcripts at the end; no agent session touches them (D-16). Kept below as the record of the original plan.
 - Copy the **previous** session's raw files (`<session-id>.jsonl` + `<session-id>/subagents/`) into `prompts/phase-N-…/`. A session only ever copies another, finished session, never its own.
 - Redact (`[REDACTED]`) only credentials and secrets, personal email addresses, and local paths that reveal the Windows user name. Use a script that edits matches in place without printing them.
 - Covers D3. Commit `docs:`.
@@ -332,7 +332,7 @@ The same walking skeleton comes first (T4.1–T4.5), then the rest. Tests use Vi
 - Test first: `AdminActions.test.tsx`:
   - the edit form is pre-filled and has no seats field;
   - delete asks for confirmation and shows 409 `EVENT_HAS_BOOKINGS`;
-  - add-seats validates 1–100,000.
+  - add-seats validates a whole number from 1 to 1,000,000, and shows 409 `SEAT_LIMIT_EXCEEDED` when seats + booked tickets would pass the 1,000,000 cap (E13).
 - Done when: green.
 
 **T4.9 Design, responsiveness and accessibility** (M).
@@ -367,7 +367,7 @@ The same walking skeleton comes first (T4.1–T4.5), then the rest. Tests use Vi
   - the **My AI Usage** section: tools, how they were used, reflection.
 - Done when: a fresh clone following the README runs both apps and the tests.
 
-**T5.4 Final transcripts** (XS). Covers D3.
+**T5.4 Final transcripts** (XS). Covers D3. **Done by the developer** after the last session ends, including the separate session that rewrote the trailers (D-16, D-18).
 - Copy every remaining session's transcript (Phases 2–4) as in T0.1.
 - The last session copies itself after it ends, as a final `docs:` commit made by hand.
 - Done when: the `prompts/README.md` index lists every session.

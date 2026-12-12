@@ -293,6 +293,10 @@ The candidate's review of the Phase 1 plan found these problems. Each is fixed i
 - **Conflict:** the Phase 2 instructions say to copy the finished Phase 1 transcript, and also never to touch the agent's own session. The Phase 1 transcript *is* the running session, so copying it now would copy an incomplete, live file.
 - **Choice:** don't copy it in Phase 2. The next phase, run in a **new** session, copies `f8a40809` (now covering Phases 1 and 2) as its first task, with the same redaction rules.
 - **Reason:** this follows the stricter rule (never touch your own session), and it keeps the transcript complete and unedited.
+- **Superseded at the start of Phase 3 (12 Dec 2026):** the developer adds **all** transcripts to `prompts/` at the end of the project. No agent session reads, copies or edits any transcript, its own included, or anything under `.claude/projects`, so T0.1 and T5.4 are no longer agent tasks. Sessions known so far:
+  - `f8a40809`: Phases 1 (planning), 2 (backend) and 3 (frontend). Phase 3 was asked to run in a new session, but it arrived in this same session; it touches no transcript.
+  - A separate Claude Code session on 12 Dec 2026, around 20:30 IST, that rewrote the co-author trailers (D-18, commit `ff8def6`). Its session id is known to the developer.
+  - The claude.ai chat used to plan the prompts for each phase.
 
 ---
 

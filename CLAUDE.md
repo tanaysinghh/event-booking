@@ -17,7 +17,7 @@ Behaviour lives in `SPEC.md` (rule ids such as B7), work order in `PLAN.md`, rea
    *Why:* each layer is testable on its own. Reviewers look for SOLID.
 5. **Comments explain why, not what.** Keep them short, and only where the code cannot say it, such as why a seat UPDATE is conditional.
    *Why:* comments that narrate the code go stale and add noise.
-6. **`prompts/` is raw evidence.** Transcripts are copied exactly as exported. Never summarise, reformat or edit them. The only allowed change is redacting credentials, personal email addresses and local paths that reveal the user name, keeping each file valid JSONL. A session copies only a previous, finished session, never its own.
+6. **`prompts/` is raw evidence, added by the developer.** The developer copies every transcript into `prompts/` at the end of the project. No agent session reads, copies or edits any transcript, its own included, or anything under `.claude/projects`. Transcripts are never summarised, reformatted or edited; the only allowed change is redacting credentials, personal email addresses and local paths that reveal the user name, keeping each file valid JSONL.
    *Why:* the brief says edited history may lead to rejection, and a live session's file is incomplete.
 7. **Tests are honest.** Unit tests are `*Test` (Surefire); integration tests are `*IT` (Failsafe). Never commit a red step that was not observed. A race test is run against the naive code until it fails, before the fix is written.
    *Why:* a fake red makes the TDD history worthless as evidence.

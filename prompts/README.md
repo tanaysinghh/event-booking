@@ -14,7 +14,7 @@ On 12 Dec 2026 every commit's trailer was corrected to `noreply@anthropic.com` i
 
 ## How the files get here
 
-A session's `.jsonl` file is complete only after the session ends, and a session must never copy its own transcript. So the **first task of every phase** copies the **previous** phase's finished session files into this folder unchanged, then redacts with a script:
+The developer copies every transcript into this folder **at the end of the project**, once all sessions have ended. No agent session reads, copies or edits any transcript, its own included (decisions D-16). Each session goes in unchanged, then is redacted with a script:
 
 ```
 prompts/
@@ -27,5 +27,7 @@ prompts/
 
 | Phases | Session id | Contents | Copied in |
 |---|---|---|---|
-| 1 Planning and 2 Backend | `f8a40809-09d0-4850-840d-1c3e8e01e71c` | Phase 2 was started in the same session as Phase 1 (see `docs/decisions.md` D-16). Covers environment, setup, research, SPEC.md, PLAN.md, then the whole backend build. | At the start of Phase 3, from a new session |
-| claude.ai planning chat | (export) | Prompt planning for every phase | Added by the candidate |
+| 1 Planning, 2 Backend, 3 Frontend | `f8a40809-09d0-4850-840d-1c3e8e01e71c` | Phases 2 and 3 arrived in the same session as Phase 1 (D-16). Environment, setup, research, SPEC.md, PLAN.md, the whole backend build, then the frontend. | By the developer, at the end |
+| Trailer rewrite | separate Claude Code session, 12 Dec 2026, about 20:30 IST (id known to the developer) | The one-time rewrite of co-author trailers to `noreply@anthropic.com` (D-18, commit `ff8def6`) | By the developer, at the end |
+| 4 Testing, docs, deploy | to be added | | By the developer, at the end |
+| claude.ai planning chat | (export) | Prompt planning for every phase | By the developer, at the end |
