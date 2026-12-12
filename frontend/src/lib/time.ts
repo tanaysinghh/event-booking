@@ -15,3 +15,25 @@ export function toLocalInputValue(iso: string): string {
   const pad = (n: number) => String(n).padStart(2, '0')
   return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}`
 }
+
+const dateTime = new Intl.DateTimeFormat('en-IN', {
+  weekday: 'short',
+  day: 'numeric',
+  month: 'short',
+  year: 'numeric',
+  hour: 'numeric',
+  minute: '2-digit',
+})
+const part = (options: Intl.DateTimeFormatOptions) => new Intl.DateTimeFormat('en-IN', options)
+const weekday = part({ weekday: 'short' })
+const day = part({ day: 'numeric' })
+const month = part({ month: 'short' })
+
+/** "Wed, 20 Jan, 2027, 7:30 pm" in the browser's zone. */
+export const formatDateTime = (iso: string): string => dateTime.format(new Date(iso))
+
+/** The pieces printed on a ticket's date stub. */
+export function dateStub(iso: string) {
+  const d = new Date(iso)
+  return { weekday: weekday.format(d), day: day.format(d), month: month.format(d) }
+}

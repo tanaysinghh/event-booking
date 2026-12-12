@@ -1,4 +1,4 @@
-import { screen, waitFor, within } from '@testing-library/react'
+import { screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { Route } from 'react-router'
 import { afterEach, describe, expect, test, vi } from 'vitest'
@@ -64,6 +64,9 @@ describe('events dashboard', () => {
 
     expect(await screen.findByRole('article', { name: 'Jazz Night' })).toBeInTheDocument()
     expect(urlOf(fetchMock, 1)).toBe('/api/events?page=1&size=12')
-    await waitFor(() => expect(within(paging).getByRole('button', { name: 'Next' })).toBeDisabled())
+    // The bar re-renders with the new page, so look it up again.
+    const lastPage = screen.getByRole('navigation', { name: 'Pages' })
+    expect(lastPage).toHaveTextContent('Page 2 of 2')
+    expect(within(lastPage).getByRole('button', { name: 'Next' })).toBeDisabled()
   })
 })
