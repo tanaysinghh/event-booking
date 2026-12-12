@@ -3,6 +3,13 @@
 Source spec: `SPEC.md` (rule ids such as **B7**). Decisions: `docs/decisions.md` (**D-xx**). The task list lives in this file.
 Deadline: **13 Dec 2026, 22:00 IST**. Budget: about 13 focused hours.
 
+## Status (end of Phase 2, 12 Dec 2026)
+
+- **M0–M3 done**: every A, E, B and X rule has passing unit and/or integration tests. `./mvnw clean verify`: 33 unit, 138 integration tests; line coverage 99.2%, branch 88.3%.
+- **Nothing cut.** T0.1 for Phases 1 and 2 moves to the start of Phase 3 (D-16).
+- **Deviation:** T3.5's check that cancelled bookings stay in My Bookings moved to T3.6, which builds that endpoint. The seat cap is migration V4 and the soft delete V5 (D-17).
+- **Next:** M4 (frontend), then M5.
+
 ## Overview
 
 Build the API first, as thin vertical slices. The first milestone (M1) makes **register → log in → admin creates event → list → book** work end to end through HTTP against real PostgreSQL. Later milestones harden the rules and add the remaining endpoints. Then the SPA repeats the same walking skeleton first, before search, bookings, admin edit and polish. Delivery work (report, README, transcripts, optional deploy) comes last.

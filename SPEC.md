@@ -77,7 +77,7 @@ A path id that is not a number returns 400 `VALIDATION_FAILED`. An unknown route
   - `email` must be well-formed and at most 254 characters.
   - `password` must be 8–72 characters and at most 72 bytes in UTF-8.
 - **A5** Passwords are stored only as BCrypt hashes. No response ever contains a password or a hash.
-- **A6** Login with a correct email and password → `200` with a token. A wrong password **or** an unknown email → 401 `INVALID_CREDENTIALS`, with the same message for both.
+- **A6** Login with a correct email and password → `200` with a token. A wrong password **or** an unknown email → 401 `INVALID_CREDENTIALS`, with the same message for both. Both cost one BCrypt check, so response time does not reveal which emails are registered.
 - **A7** The token is an HS256 JWT. `sub` = user id, `role` = the user's role, and `exp` is 60 minutes after it was issued. The signing secret comes from `JWT_SECRET` (at least 32 bytes); the app does not start without it.
 - **A8** A protected endpoint called without a token, or with a malformed, wrongly signed or expired token → 401 `UNAUTHENTICATED`.
 - **A9** A `USER` calling an admin-only endpoint → 403 `FORBIDDEN`, and nothing changes.
@@ -129,7 +129,7 @@ A path id that is not a number returns 400 `VALIDATION_FAILED`. An unknown route
 ### Cross-cutting (X)
 - **X1** Every error response uses the shape in §5, with `status`, `title`, `detail` and `code`. Validation errors add `errors: [{field, message}]`. This includes 401 and 403 from the security layer.
 - **X2** Malformed JSON, or a value of the wrong JSON type or format → 400 `MALFORMED_REQUEST`. When the parser can tell which property failed, `errors` names it.
-- **X3** Timestamps in responses are ISO-8601 UTC (`Z`). Inputs must carry an offset. The API server's `Clock` is the only authority for "now".
+- **X3** Timestamps in responses are ISO-8601 UTC (`Z`). Inputs must carry an offset. The API server's `Clock` is the only authority for "now". It ticks in whole microseconds, the precision PostgreSQL stores, so a returned time equals the same time read back later.
 - **X4** Money is exact decimal with 2 places, currency INR. No floating point is used anywhere in the API or the database.
 - **X5** Unexpected failures → 500 `INTERNAL_ERROR`, with no stack trace, SQL or class names in the body.
 - **X6** CORS allows only the origins in `FRONTEND_ORIGINS` (default `http://localhost:5173`).
@@ -179,7 +179,7 @@ A path id that is not a number returns 400 `VALIDATION_FAILED`. An unknown route
 
 ## 6. Data model (PostgreSQL, Flyway migrations)
 
-This is the **end state**. Migrations reach it one slice at a time (V1 users, V2 events, V3 bookings, V4 soft delete), and a pushed migration is never edited.
+This is the **end state**. Migrations reach it one slice at a time (V1 users, V2 events, V3 bookings, V4 seat cap, V5 soft delete), and a pushed migration is never edited.
 
 ```sql
 -- V1__users.sql

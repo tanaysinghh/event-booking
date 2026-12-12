@@ -48,7 +48,7 @@ The project lives in `C:\Users\tanay\OneDrive\Desktop\...` and must not move.
   - (c) Server sessions with cookies.
 - **Choice:** (a). One symmetric key signs **HS256** JWTs.
   - Issue: `NimbusJwtEncoder.withSecretKey(key)` (builder added in Spring Security 7.0; its default algorithm is HS256).
-  - Verify: `NimbusJwtDecoder.withSecretKey(key)`. This must be a `JwtDecoder` bean: Boot's `spring.security.oauth2.resourceserver.jwt.*` properties have no secret-key option, and the decoder trusts only RS256 by default. **Unverified:** the decoder's exact `macAlgorithm(...)` builder call. Confirm it in the Javadoc during Phase 2.
+  - Verify: `NimbusJwtDecoder.withSecretKey(key).macAlgorithm(MacAlgorithm.HS256)`. This must be a `JwtDecoder` bean: Boot's `spring.security.oauth2.resourceserver.jwt.*` properties have no secret-key option, and the decoder trusts only RS256 by default. Verified against the Spring Security 7.2.0 jar in Phase 2. The decoder's `JwtTimestampValidator` is given the application `Clock`, so expiry is judged by the clock that issued the token.
 - **Reason:** the brief asks for token-based authentication. Spring's own JWT support needs no extra library and no hand-written filter, which leaves less security code to get wrong. Cookie sessions would not be "token-based" and would also need CSRF protection.
 - **Token contents:** `sub` = user id, `role` = `USER` or `ADMIN`, `iat`, `exp`. A `JwtAuthenticationConverter` maps the `role` claim to the authority `ROLE_<role>`.
 - **Lifetime:** **60 minutes**, no refresh token. That is long enough for a review session, and a stolen token is only useful for a short time. Refresh tokens are out of scope.
@@ -123,6 +123,7 @@ The project lives in `C:\Users\tanay\OneDrive\Desktop\...` and must not move.
   - An event has started when `starts_at <= now`. "Upcoming" means `starts_at > now`.
   - The frontend disables the Book and Cancel buttons using the browser's clock, for UX only; the server decides.
 - **Tests:** they swap in a fixed or mutable `Clock` bean, so "event has started" is tested by moving the clock, not by waiting.
+- **Precision:** the production clock is `Clock.tick(Clock.systemUTC(), 1 µs)`. PostgreSQL stores microseconds, and a finer clock made a booking's `bookedAt` in the POST response differ from the stored value (found in the Phase 2 review).
 
 ## D-09 Money
 
@@ -265,6 +266,18 @@ The candidate's review of the Phase 1 plan found these problems. Each is fixed i
 | Service rules were only covered through HTTP | Each new service rule also gets a Mockito unit test. |
 
 `compose.yaml` was added so a reviewer can run the app against a local PostgreSQL. Its password comes from `${POSTGRES_PASSWORD}`, so no real password is committed.
+
+## D-17 Decisions made while building the backend (Phase 2)
+
+- **Resolved versions:** Spring Boot 4.2.0, Spring Framework 7.1.0, Spring Security 7.2.0, Jackson 3.1.8 (`tools.jackson`), JUnit Jupiter 6.1.3, Flyway 12.11.0, PostgreSQL JDBC 42.7.14, Testcontainers 2.0.5 (image `postgres:17-alpine`), JaCoCo 0.8.16. No fallback to 4.1 was needed.
+- **HTTP tests:** Boot 4 moved its HTTP test client into `spring-boot-resttestclient`. Tests use `RestTestClient` against the app on a random port, so the concurrency tests make real concurrent HTTP requests.
+- **Strict integers:** Jackson's defaults turned `2.5` and `"2"` into `2`, which booked a different number than the client asked for. Whole-number fields now accept only JSON integers (`JsonConfig`). A wrong type is 400 `MALFORMED_REQUEST` naming the field.
+- **Start time in the past:** checked in the service, not with `@Future`, because Bean Validation reads the system clock and the rule must use the application clock.
+- **Search parameters:** bound into a validated record with `@ModelAttribute`. The SQL `WHERE` clause is joined from fixed fragments, with every value a bind parameter. `%`, `_` and `\` in name and venue are escaped so they match literally.
+- **Cross-table SQL:** `EventRepository.confirmedTickets` reads `bookings`. It lives in the event package so the event service does not depend on the booking package, which already depends on events.
+- **Migration numbering:** the seat cap became V4 and the soft delete V5, the order in which their tests drove them.
+- **Login timing:** an unknown email is checked against a placeholder BCrypt hash, so failed logins cost the same whatever the email (Phase 2 review).
+- **Cut list:** nothing was cut. Pagination (T3.2), CORS (T3.9) and the coverage gate (T3.10) were all built.
 
 ## D-16 Phases 1 and 2 share one transcript
 
