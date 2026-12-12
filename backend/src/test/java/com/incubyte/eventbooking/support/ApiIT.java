@@ -43,8 +43,16 @@ public abstract class ApiIT {
 	}
 
 	@BeforeEach
-	void resetClock() {
+	void resetState() {
 		clock.setTo(TestClockConfiguration.NOW);
+		// Every test starts from empty tables; Flyway's history stays so migrations don't re-run.
+		jdbc.sql("""
+				DO $$ DECLARE t text; BEGIN
+				  FOR t IN SELECT tablename FROM pg_tables
+				           WHERE schemaname = 'public' AND tablename <> 'flyway_schema_history' LOOP
+				    EXECUTE 'TRUNCATE TABLE ' || quote_ident(t) || ' RESTART IDENTITY CASCADE';
+				  END LOOP;
+				END $$""").update();
 	}
 
 }
