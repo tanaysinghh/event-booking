@@ -23,9 +23,17 @@ Assumed phase mapping (D-14):
 4. Write each commit message to a file and run `git commit -F`, with the trailer after two blank lines (`CLAUDE.md`). Push after each green step.
 5. Scaffolding and configuration with no behaviour use `chore:`. Documentation uses `docs:`. Neither needs a failing test.
 
-**If a new test passes immediately** (e.g. a concurrency test guarding a design already in place), do not fake a red step:
-- Temporarily break the production line it guards and confirm the test fails.
-- Restore the line, and commit the test as `test:`, with the body explaining this. Never commit the breakage.
+6. **Every business rule added to a service also gets a Mockito unit test** (`*ServiceTest`) as well as the HTTP test (`*IT`). The unit test pins the rule; the IT pins the contract and the SQL.
+
+**Honest red, never a fake one.** Code is written only as far as the current test demands:
+- T1.8 books with a naive read-then-write decrement.
+- The ticket-limit tests (T2.4) then drive a check in Java.
+- The concurrent-booking test (T2.6) must **fail against that read-then-write code** before the conditional UPDATE exists.
+- Cancellation follows the same pattern: T3.7 is naive, and T3.8 drives the conditional UPDATE.
+
+If a race test passes by luck, run it again (more threads or repetitions) until the failure shows. Never commit a red that was not observed.
+
+A guard test that passes on first run because an earlier task already made it true (e.g. T1.9's smoke flow) is committed as `test:` with a body that says so. It is never presented as red.
 
 Size key: XS = 1 file, S = 1–2 files, M = 3–5 files. **[CUT]** marks a task that may be dropped if time runs short. Nothing the brief requires is marked [CUT].
 
@@ -46,20 +54,29 @@ M0 scaffold + test infra
 
 ## M0 Setup (≈ 45 min)
 
-**T0.1 Copy the Phase 1 transcript into `prompts/`** (XS)
-- Copy `%USERPROFILE%\.claude\projects\<slug>\f8a40809-….jsonl` and its `subagents/` folder into `prompts/phase-1-planning/` unchanged.
-- Search the files for email addresses or secrets, and redact (`[REDACTED]`) only those.
+**T0.1 Copy the previous phase's transcript into `prompts/`** (XS)
+- Copy the **previous** session's raw files (`<session-id>.jsonl` + `<session-id>/subagents/`) into `prompts/phase-N-…/`. A session only ever copies another, finished session, never its own.
+- Redact (`[REDACTED]`) only credentials and secrets, personal email addresses, and local paths that reveal the Windows user name. Use a script that edits matches in place without printing them.
 - Covers D3. Commit `docs:`.
-- Done when: the files are present, each line still parses as JSON (`jq -c . file > /dev/null`), and a diff against the source shows only the redactions.
-- *This is the first task of every phase, for that phase's previous session.*
+- Done when: every line still parses as JSON, line counts match the originals, and a search finds no remaining personal email or secret.
+- *Phases 1 and 2 ran in one session (`f8a40809`), so its transcript is copied at the start of Phase 3 from a new session (see prompts/README.md).*
 
 **T0.2 Scaffold the backend** (M)
-- Use Spring Initializr with Boot 4.2.x, Java 21, Maven, group `com.incubyte.eventbooking`.
+- Use Spring Initializr with Boot 4.2.x, Java 21, Maven, group `com.incubyte.eventbooking`. If 4.2 blocks for more than 30 minutes, fall back to 4.1.x and record why.
 - Dependencies: web, security, oauth2-resource-server, validation, jdbc, flyway (+ `flyway-database-postgresql`), postgresql, testcontainers (postgresql, junit-jupiter).
-- Add the JaCoCo and surefire-report plugins.
-- Add `.env.example` with placeholders only: `SPRING_DATASOURCE_URL/USERNAME/PASSWORD`, `JWT_SECRET`, `ADMIN_EMAIL`, `ADMIN_PASSWORD`, `ADMIN_NAME`, `FRONTEND_ORIGINS`.
+- Plugins:
+  - **Surefire** runs `*Test` and **Failsafe** runs `*IT`.
+  - **JaCoCo** writes one execution file for both test kinds, then a single report.
+  - The **surefire-report** HTML report reads both `surefire-reports` and `failsafe-reports`.
+- `server.port=${PORT:8080}` (X8).
+- `compose.yaml` with a local PostgreSQL whose password comes from `${POSTGRES_PASSWORD}` (no real password committed).
+- `.env.example` with placeholders only: `SPRING_DATASOURCE_URL/USERNAME/PASSWORD`, `POSTGRES_PASSWORD`, `JWT_SECRET`, `ADMIN_EMAIL`, `ADMIN_PASSWORD`, `ADMIN_NAME`, `FRONTEND_ORIGINS`, `PORT`.
 - Remove `backend/.gitkeep`. Commit `chore:`.
-- Done when: `./mvnw verify` is green (the context-loads test runs against Testcontainers), `git ls-files --eol backend/mvnw` shows `i/lf`, and no secret is committed.
+- Done when:
+  - `./mvnw verify` is green;
+  - the output shows **one trivial unit test (Surefire) and one trivial IT (Failsafe, Testcontainers) both ran**;
+  - `git ls-files --eol backend/mvnw` shows `i/lf`;
+  - no secret is committed.
 
 **T0.3 Test infrastructure** (S)
 - A shared `@TestConfiguration` with `PostgreSQLContainer` + `@ServiceConnection`.
@@ -91,10 +108,11 @@ M0 scaffold + test infra
 - Done when: green.
 
 **T1.5 Admin bootstrap** (S). Covers A10, A2.
-- Test first: `AdminBootstrapTest`:
+- Test first: `AdminBootstrapIT`:
   - with env set, an ADMIN is created once;
   - an existing email is left unchanged;
-  - with env unset, nothing is created.
+  - with env unset, nothing is created;
+  - **a second bootstrap racing the first (simulated by inserting the same email first) does not fail startup**, thanks to `ON CONFLICT DO NOTHING`.
 - Done when: green, and no admin password appears in any committed file.
 
 **T1.6 Events table and create** (M). Covers E1, E14 (schema).
@@ -108,11 +126,13 @@ M0 scaffold + test infra
 
 **T1.8 Bookings table and book** (M). Covers B1, B5, B6.
 - Test first: `BookingApiIT.userBooksTwoTicketsSeatsDecreaseAndBookingStored`. It checks `unitPrice`, `totalPrice`, `bookedAt` = the clock, and `CONFIRMED`. It fails with 404.
-- Build: `V3__bookings.sql`, `BookingController`, `BookingService` (conditional UPDATE + INSERT in one `@Transactional`), `BookingRepository`.
+- Also `BookingServiceTest.totalIsUnitPriceTimesTickets` (Mockito).
+- Build: `V3__bookings.sql`, `BookingController`, `BookingService`, `BookingRepository`. Booking uses the **simplest decrement**: read the event, write `seats - tickets`, insert the booking, all in one `@Transactional`. No limit check yet: no test demands it.
 - Done when: green.
 
 **T1.9 Smoke flow** (XS). Covers A1, A6, E1, E4, B1.
-- Test first: `SmokeFlowIT`: register → login → admin login → create → list → book → list shows reduced seats. It should pass immediately (it guards the slice); prove it can fail by breaking the seat decrement locally.
+- `SmokeFlowIT`: register → login → admin login → create → list → book → list shows reduced seats.
+- It guards the slice already built, so it passes at once. Commit it as `test:` with a body saying it is a guard test, not a red step.
 - Done when: green. **Milestone: the core flow works end to end over HTTP.**
 
 ### Checkpoint M1
@@ -120,10 +140,12 @@ M0 scaffold + test infra
 
 ## M2 Hardening the rules (≈ 2 h)
 
-**T2.1 Global error handler** (M). Covers X1, X2, X5.
+**T2.1 Global error handler** (M). Covers X1, X2, X5, X9.
 - Test first: `ErrorHandlingIT`:
   - malformed JSON → 400 `MALFORMED_REQUEST`;
   - an unknown route → 404 `NOT_FOUND`;
+  - `DELETE /api/auth/login` → 405 `METHOD_NOT_ALLOWED`;
+  - a `text/plain` body → 415 `UNSUPPORTED_MEDIA_TYPE`;
   - a forced runtime exception → 500 `INTERNAL_ERROR` with no stack trace.
 - Plus `@WebMvcTest` for the `errors[]` field-list shape.
 - Done when: green.
@@ -132,6 +154,7 @@ M0 scaffold + test infra
 - Test first: `AuthValidationIT`:
   - a blank name, a bad email, 7-character and 73-character passwords → 400 with field errors;
   - `Asha@Example.com` after `asha@example.com` → 409 `EMAIL_ALREADY_REGISTERED`.
+- Also `AuthServiceTest.duplicateEmailIsRejected` (Mockito).
 - Done when: green.
 
 **T2.3 Event validation, code normalisation and duplicate code** (M). Covers E2, E3.
@@ -146,11 +169,14 @@ M0 scaffold + test infra
   - `2.5`, `"2"`, `true` → `MALFORMED_REQUEST`;
   - more than the seats left, or a sold-out event → 409 `INSUFFICIENT_SEATS`;
   - in every case the seats are unchanged and there are 0 bookings.
+- Also `BookingServiceTest.moreTicketsThanSeatsIsRejected` (Mockito).
+- This drives a **read-then-check in Java** (still not atomic).
 - Watch for: Jackson coerces `2.5` and `"2"` to int by default. Disable float-to-int and scalar coercion.
 - Done when: green.
 
 **T2.5 No booking after the start** (XS). Covers B4, X3.
 - Test first: `BookingApiIT.bookingAtOrAfterStartReturns409EventAlreadyStarted`. The clock is moved to exactly `startsAt`, then past it.
+- Also `BookingServiceTest.startedEventIsRejected`.
 - Done when: green, and the seats are unchanged.
 
 **T2.6 Concurrency: last seats** (S). Covers B7, B6.
@@ -158,7 +184,8 @@ M0 scaffold + test infra
   - exactly 5 `201` responses and 15 `INSUFFICIENT_SEATS`;
   - `seats_available` = 0;
   - the sum of booked tickets = 5.
-- This is expected to pass straight away (D-06). Show red by temporarily replacing the conditional UPDATE with read-check-write, then restore.
+- It **must fail against the read-then-check code** from T2.4 (lost updates oversell). If it passes by luck, repeat it, or raise the thread count, until the failure shows. Commit `test:` only after seeing it fail.
+- Then `feat:` the conditional atomic UPDATE (D-06). The T2.4 and T2.5 tests keep passing because the 0-row case is diagnosed into the same errors.
 - Done when: green across 5 repeated runs (`@RepeatedTest(5)`).
 
 ### Checkpoint M2
@@ -179,25 +206,32 @@ M0 scaffold + test infra
 **T3.3 Update an event** (M). Covers E7, E8, E9, E10.
 - Test first: `EventUpdateIT`:
   - updating the fields works, and a `seatsAvailable` in the body is ignored;
-  - another event's code → 409, while keeping its own code is fine;
-  - an unknown id → 404;
-  - after a price change, existing bookings keep their old price.
+  - another live event's code → 409, while keeping its own code is fine;
+  - an unknown or deleted id → 404;
+  - after a price change, existing bookings keep their old price;
+  - for an event that has started: an **unchanged** `startsAt` is accepted, a **changed** past `startsAt` → 400.
+- Also `EventServiceTest.changedStartMustBeInFutureButUnchangedStartIsAllowed` (Mockito).
 - Done when: green.
 
-**T3.4 Add seats** (S). Covers E13, E9.
+**T3.4 Add seats** (S). Covers E13, E14, E9.
 - Test first: `AddSeatsIT`:
   - +50 increases the seats by exactly 50;
-  - `0`, `-5`, `100001`, `2.5` → 400 and the seats are unchanged;
+  - `0`, `-5`, `1000001`, `2.5` → 400 and the seats are unchanged;
+  - adding past the 1,000,000 cap (seats + confirmed tickets) → 409 `SEAT_LIMIT_EXCEEDED`;
   - USER → 403;
   - an unknown id → 404.
+- Also `EventServiceTest.addSeatsPastCapIsRejected`.
 - Done when: green.
 
-**T3.5 Delete an event** (S). Covers E11, E12, E9.
+**T3.5 Delete an event (soft)** (S). Covers E11, E12, E9, E3, B8.
 - Test first: `EventDeleteIT`:
-  - no bookings → 204;
-  - only cancelled bookings → 204 and the bookings are gone;
-  - a confirmed booking exists → 409 `EVENT_HAS_BOOKINGS` and the event is still there.
-- Build: `SELECT … FOR UPDATE`, then count, then delete (D-06).
+  - no bookings → 204, and the event is gone from list and search;
+  - `PUT`, `add-seats`, `book` and `DELETE` on it → 404;
+  - only cancelled bookings → 204, and the owner still sees them in My Bookings;
+  - its code can be reused by a new event;
+  - a confirmed booking exists → 409 `EVENT_HAS_BOOKINGS` and the event is still listed.
+- Also `EventServiceTest.deleteWithConfirmedBookingsIsRefused`.
+- Build: `V4__soft_delete_events.sql` (adds `deleted_at`, swaps the unique constraint for the partial unique index), then `SELECT … FOR UPDATE`, count, set `deleted_at` (D-06).
 - Done when: green.
 
 **T3.6 My bookings** (S). Covers B8.
@@ -211,21 +245,24 @@ M0 scaffold + test infra
   - cancelling twice → 409;
   - after the start (clock moved) → 409 `EVENT_ALREADY_STARTED`;
   - an unknown id → 404.
+- Also `BookingServiceTest` cases for owner, already-cancelled and started.
+- Build: the **naive** version: read the booking, check in Java, write the status, add the seats back.
 - Done when: green.
 
 **T3.8 Concurrency: double cancel** (S). Covers B13.
-- Test first: `CancelConcurrencyIT`. Two threads cancel the same booking together. Assert one 200 and one 409, with the seats restored exactly once. `@RepeatedTest(5)`.
-- Show red by temporarily dropping `AND status='CONFIRMED'`.
-- Done when: green.
+- Test first: `CancelConcurrencyIT`. Several threads cancel the same booking together. Assert exactly one 200, the rest 409 `BOOKING_ALREADY_CANCELLED`, and the seats restored exactly once.
+- It **must fail against the naive cancel from T3.7** (seats returned more than once). Repeat until the failure is observed.
+- Then `feat:` the conditional `UPDATE … WHERE status='CONFIRMED'`.
+- Done when: green across `@RepeatedTest(5)`.
 
 **T3.9 CORS for the configured origins** (XS) **[CUT]**. Covers X6.
 - Test first: `CorsIT`. A preflight from `http://localhost:5173` is allowed; one from `http://evil.test` is refused.
 - This is only needed if the API is deployed on a different origin from the SPA. Local development uses the Vite proxy. If cut, first move X6 to "Out of scope" in SPEC.md.
 
 **T3.10 Backend test report and coverage** (XS). Covers D2, X7.
-- Configure `surefire-report` HTML + JaCoCo report, and a JaCoCo `check` at 80% lines (the check itself is **[CUT]**-able, the report is not).
+- The reports are already wired in T0.2. Add a JaCoCo `check` at 80% lines (the check itself is **[CUT]**-able, the report is not).
 - Commit `chore:`.
-- Done when: `./mvnw verify` produces `target/reports/surefire.html` and `target/site/jacoco/index.html`, and coverage is at least 85%.
+- Done when: `./mvnw verify` produces one HTML test report covering unit **and** integration tests, and `target/site/jacoco/index.html` covering both. Coverage is at least 85%.
 
 ### Checkpoint M3, end of Phase 2
 - [ ] Every A, E, B and X rule has a passing test, and the suite is green.
@@ -374,7 +411,7 @@ None of these is required by the brief.
 | 7 | `GET /api/events`: all upcoming events | E4 | T1.7, T3.2 |
 | 8 | `GET /api/events/search` by name, venue, category, date range, price range | E5, E6 | T3.1 |
 | 9 | `PUT /api/events/:id` (admin only) | E7, E8, E9, E10 | T3.3 |
-| 10 | `DELETE /api/events/:id` (admin only) | E11, E12, E9 | T3.5 |
+| 10 | `DELETE /api/events/:id` (admin only) | E11, E12, E9 (soft delete) | T3.5 |
 | 11 | Events endpoints are protected | A8, A9 | T1.4 |
 | 12 | `POST /api/events/:id/book` `{tickets}`; seats decrease by that amount | B1, B5, B6 | T1.8 |
 | 13 | `POST /api/events/:id/add-seats` `{seats}` (admin only) | E13 | T3.4 |

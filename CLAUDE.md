@@ -17,15 +17,18 @@ Behaviour lives in `SPEC.md` (rule ids such as B7), work order in `PLAN.md`, rea
    *Why:* each layer is testable on its own. Reviewers look for SOLID.
 5. **Comments explain why, not what.** Keep them short, and only where the code cannot say it, such as why a seat UPDATE is conditional.
    *Why:* comments that narrate the code go stale and add noise.
-6. **`prompts/` is raw evidence.** Transcripts are copied exactly as exported. Never summarise, reformat or edit them. The only allowed change is redacting credentials, personal information (e.g. email addresses) and local file paths, keeping each file valid JSONL.
-   *Why:* the brief says edited history may lead to rejection.
-7. **No secrets in the repo.** DB URLs, the JWT secret and the admin password come from environment variables. Only `.env.example` with placeholders is committed. Check `git diff --cached` before every commit.
+6. **`prompts/` is raw evidence.** Transcripts are copied exactly as exported. Never summarise, reformat or edit them. The only allowed change is redacting credentials, personal email addresses and local paths that reveal the user name, keeping each file valid JSONL. A session copies only a previous, finished session, never its own.
+   *Why:* the brief says edited history may lead to rejection, and a live session's file is incomplete.
+7. **Tests are honest.** Unit tests are `*Test` (Surefire); integration tests are `*IT` (Failsafe). Never commit a red step that was not observed. A race test is run against the naive code until it fails, before the fix is written.
+   *Why:* a fake red makes the TDD history worthless as evidence.
+8. **No secrets in the repo.** DB URLs, the JWT secret and the admin password come from environment variables. Only `.env.example` with placeholders is committed. Check `git diff --cached` before every commit.
    *Why:* the repository will be public.
-8. **Decisions go in `docs/decisions.md`.** Record the options, the choice and the reason. If code needs to differ from `SPEC.md`, update the spec first.
+9. **Decisions go in `docs/decisions.md`.** Record the options, the choice and the reason. If code needs to differ from `SPEC.md`, update the spec first.
    *Why:* the interview will ask why. The spec stays the source of truth.
 
 ## Commands (available once Phase 2 scaffolds the projects)
 
-- Backend tests and coverage: `cd backend && ./mvnw verify` (Docker must be running for Testcontainers)
+- Backend tests and coverage: `cd backend && ./mvnw verify` (Docker must be running for Testcontainers). One test: `./mvnw test -Dtest=XTest` for a unit test, or `./mvnw verify -Dit.test=XIT -Dtest=none -Dsurefire.failIfNoSpecifiedTests=false` for an integration test.
+- Local database: `docker compose -f backend/compose.yaml up -d`, with `POSTGRES_PASSWORD` set in the shell.
 - Backend run: `cd backend && ./mvnw spring-boot:run` (needs the env vars listed in `.env.example`)
 - Frontend: `cd frontend && npm run dev | npm test | npm run build`

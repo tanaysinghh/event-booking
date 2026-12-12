@@ -46,8 +46,8 @@ Every *user* and *admin* endpoint also returns `401 UNAUTHENTICATED` (missing, i
 | `GET /api/events/search` | user | query `name`, `venue`, `category`, `from`, `to`, `minPrice`, `maxPrice`, `page`, `size` (all optional) | `200` `Page<Event>` | 400 `VALIDATION_FAILED` |
 | `POST /api/events` | admin | `EventCreate` | `201` `Event`, `Location: /api/events/{id}` | 400 `VALIDATION_FAILED`, 400 `MALFORMED_REQUEST`, 409 `EVENT_CODE_TAKEN` |
 | `PUT /api/events/{id}` | admin | `EventUpdate` | `200` `Event` | 400 `VALIDATION_FAILED`, 400 `MALFORMED_REQUEST`, 404 `EVENT_NOT_FOUND`, 409 `EVENT_CODE_TAKEN` |
-| `DELETE /api/events/{id}` | admin | none | `204` | 404 `EVENT_NOT_FOUND`, 409 `EVENT_HAS_BOOKINGS` |
-| `POST /api/events/{id}/add-seats` | admin | `{ "seats": 50 }` | `200` `Event` | 400 `VALIDATION_FAILED`, 400 `MALFORMED_REQUEST`, 404 `EVENT_NOT_FOUND` |
+| `DELETE /api/events/{id}` | admin | none | `204` (soft delete) | 404 `EVENT_NOT_FOUND`, 409 `EVENT_HAS_BOOKINGS` |
+| `POST /api/events/{id}/add-seats` | admin | `{ "seats": 50 }` | `200` `Event` | 400 `VALIDATION_FAILED`, 400 `MALFORMED_REQUEST`, 404 `EVENT_NOT_FOUND`, 409 `SEAT_LIMIT_EXCEEDED` |
 
 - `EventCreate` = `{ code, name, venue, category, startsAt, ticketPrice, seatsAvailable }`
 - `EventUpdate` = `{ code, name, venue, category, startsAt, ticketPrice }`. A `seatsAvailable` field, if sent, is ignored.
@@ -64,7 +64,7 @@ Every *user* and *admin* endpoint also returns `401 UNAUTHENTICATED` (missing, i
 
 `Booking` = `{ "id": 3, "event": { "id": 7, "code": "…", "name": "…", "venue": "…", "startsAt": "…Z" }, "tickets": 2, "unitPrice": 1499.50, "totalPrice": 2999.00, "status": "CONFIRMED", "bookedAt": "…Z", "cancelledAt": null }`
 
-A path id that is not a number returns 400 `VALIDATION_FAILED`. An unknown route returns 404 `NOT_FOUND`.
+A path id that is not a number returns 400 `VALIDATION_FAILED`. An unknown route returns 404 `NOT_FOUND`. A known path with the wrong method returns 405 `METHOD_NOT_ALLOWED`. A body that is not JSON returns 415 `UNSUPPORTED_MEDIA_TYPE`.
 
 ## 4. Business rules (each one is tested)
 
@@ -81,7 +81,7 @@ A path id that is not a number returns 400 `VALIDATION_FAILED`. An unknown route
 - **A7** The token is an HS256 JWT. `sub` = user id, `role` = the user's role, and `exp` is 60 minutes after it was issued. The signing secret comes from `JWT_SECRET` (at least 32 bytes); the app does not start without it.
 - **A8** A protected endpoint called without a token, or with a malformed, wrongly signed or expired token → 401 `UNAUTHENTICATED`.
 - **A9** A `USER` calling an admin-only endpoint → 403 `FORBIDDEN`, and nothing changes.
-- **A10** On startup, if `ADMIN_EMAIL` and `ADMIN_PASSWORD` are set and no user has that email, an `ADMIN` user is created (name from `ADMIN_NAME`, default "Admin"). If the email already exists, nothing changes.
+- **A10** On startup, if `ADMIN_EMAIL` and `ADMIN_PASSWORD` are set and no user has that email, an `ADMIN` user is created (name from `ADMIN_NAME`, default "Admin"). If the email already exists, nothing changes. This includes the case where another instance created it a moment earlier: the insert is `ON CONFLICT DO NOTHING`, so startup never fails on it.
 
 ### Events (E)
 - **E1** An admin creates an event with a valid body → `201`, a `Location` header, and the event in the body.
@@ -89,26 +89,26 @@ A path id that is not a number returns 400 `VALIDATION_FAILED`. An unknown route
   - `code`: 3–20 characters of `A–Z 0–9 -`. Trimmed and upper-cased before checking.
   - `name` and `venue`: 1–120 characters, not blank.
   - `category`: one of `CONCERT, CONFERENCE, SPORTS, THEATRE, OTHER`. Input is case-insensitive.
-  - `startsAt`: ISO-8601 with an offset, and strictly after now.
+  - `startsAt`: ISO-8601 with an offset. On create it must be strictly after now. On update, see E7.
   - `ticketPrice`: 0 to 1,000,000, with at most 2 decimal places.
-  - `seatsAvailable` (create only): a whole number, 0 to 100,000.
-- **E3** Creating an event with a code that already exists (case-insensitive) → 409 `EVENT_CODE_TAKEN`, and no event is created. A database `UNIQUE` constraint backs this, so concurrent creates with the same code also produce one 409.
-- **E4** `GET /api/events` returns only events with `startsAt > now`, sorted by `startsAt` ascending then `id`, and paginated: `page` ≥ 0 (default 0), `size` 1–100 (default 20). Out-of-range paging → 400 `VALIDATION_FAILED`.
+  - `seatsAvailable` (create only): a whole number, 0 to 1,000,000.
+- **E3** Creating an event with a code that already exists on a non-deleted event (case-insensitive) → 409 `EVENT_CODE_TAKEN`, and no event is created. The code of a deleted event may be reused. A database partial unique index (`WHERE deleted_at IS NULL`) backs this, so concurrent creates with the same code also produce one 409.
+- **E4** `GET /api/events` returns only non-deleted events with `startsAt > now`, sorted by `startsAt` ascending then `id`, and paginated: `page` ≥ 0 (default 0), `size` 1–100 (default 20). Out-of-range paging → 400 `VALIDATION_FAILED`.
 - **E5** Search filters are all optional and combine with AND:
   - `name` and `venue`: case-insensitive "contains" matches; `%` and `_` are matched literally.
   - `category`: exact match.
   - `from`/`to`: inclusive bounds on `startsAt`.
   - `minPrice`/`maxPrice`: inclusive bounds on `ticketPrice`.
-  - Results are upcoming events only, with E4's sort and pagination. No filters gives the same result as E4.
+  - Results are upcoming, non-deleted events only, with E4's sort and pagination. No filters gives the same result as E4.
 - **E6** Search with `from > to`, `minPrice > maxPrice`, a negative price, an unknown category or a date without an offset → 400 `VALIDATION_FAILED`.
-- **E7** `PUT` replaces `code, name, venue, category, startsAt, ticketPrice` (validated as in E2) and returns the updated event. `PUT` never changes `seatsAvailable`.
-- **E8** `PUT` with a code used by **another** event → 409 `EVENT_CODE_TAKEN`. Keeping the event's own code is allowed.
-- **E9** `PUT`, `DELETE`, `add-seats` or `book` on an event id that does not exist → 404 `EVENT_NOT_FOUND`.
+- **E7** `PUT` replaces `code, name, venue, category, startsAt, ticketPrice` (validated as in E2) and returns the updated event. `PUT` never changes `seatsAvailable`. If `startsAt` is **unchanged** it is accepted even when the event has already started, so an admin can fix a typo in a past or running event. A **changed** `startsAt` must be strictly after now.
+- **E8** `PUT` with a code used by **another** non-deleted event → 409 `EVENT_CODE_TAKEN`. Keeping the event's own code is allowed.
+- **E9** `PUT`, `DELETE`, `add-seats` or `book` on an event id that does not exist **or is deleted** → 404 `EVENT_NOT_FOUND`.
 - **E10** Changing an event's price does not change any existing booking's `unitPrice` or `totalPrice`.
-- **E11** `DELETE` on an event with no `CONFIRMED` bookings → `204`. The event and its cancelled bookings are removed.
+- **E11** `DELETE` on an event with no `CONFIRMED` bookings → `204`. It is a **soft delete**: `deleted_at` is set, the row stays, and the event disappears from list and search (E4, E5). Its cancelled bookings stay visible in the owner's My Bookings (B8).
 - **E12** `DELETE` on an event with at least one `CONFIRMED` booking → 409 `EVENT_HAS_BOOKINGS`, and nothing changes. A booking and a delete racing for the same event are serialised by a row lock.
-- **E13** `add-seats` with `seats` a whole number from 1 to 100,000 → `seatsAvailable` increases by exactly that amount (atomic, relative update) and the updated event is returned. Invalid `seats` → 400, and the seats do not change.
-- **E14** `seatsAvailable` can never be negative. A database `CHECK` constraint backs this.
+- **E13** `add-seats` with `seats` a whole number from 1 to 1,000,000 → `seatsAvailable` increases by exactly that amount (relative update under a row lock) and the updated event is returned. Invalid `seats` → 400, and the seats do not change. If `seatsAvailable` plus `seats` plus the tickets held by `CONFIRMED` bookings would exceed **1,000,000** → 409 `SEAT_LIMIT_EXCEEDED`, and the seats do not change. Confirmed tickets count because a cancellation returns them, and that return must never break the cap.
+- **E14** `seatsAvailable` is always between 0 and 1,000,000. A database `CHECK` constraint backs this.
 
 ### Bookings (B)
 - **B1** Any authenticated user (`USER` or `ADMIN`) books `tickets` for an event that has not started, where 1 ≤ `tickets` ≤ `seatsAvailable` → `201` with the booking. The event's `seatsAvailable` decreases by `tickets`.
@@ -118,7 +118,7 @@ A path id that is not a number returns 400 `VALIDATION_FAILED`. An unknown route
 - **B5** A successful booking stores the user, the event, `tickets`, `unitPrice` (the event's price at booking time), `totalPrice = unitPrice × tickets` (exact decimal), `bookedAt` (server clock, UTC) and status `CONFIRMED`.
 - **B6** The seat decrement and the booking insert commit together or not at all.
 - **B7** Concurrent bookings never oversell. With S seats and N > S concurrent one-ticket requests, exactly S succeed, N − S get 409 `INSUFFICIENT_SEATS`, and `seatsAvailable` ends at 0.
-- **B8** `GET /api/bookings/me` returns only the caller's bookings (confirmed and cancelled), newest first, each with an event summary.
+- **B8** `GET /api/bookings/me` returns only the caller's bookings (confirmed and cancelled), newest first, each with an event summary. This includes cancelled bookings for events that were later deleted.
 - **B9** The owner cancels their `CONFIRMED` booking before the event starts → `200`. The status becomes `CANCELLED`, `cancelledAt` is set, and the event's `seatsAvailable` increases by the booking's `tickets`, all in one transaction.
 - **B10** Cancelling a booking made by someone else, even as an admin → 403 `NOT_BOOKING_OWNER`, and nothing changes.
 - **B11** Cancelling a booking that is already `CANCELLED` → 409 `BOOKING_ALREADY_CANCELLED`, and the seats do not change.
@@ -134,6 +134,8 @@ A path id that is not a number returns 400 `VALIDATION_FAILED`. An unknown route
 - **X5** Unexpected failures → 500 `INTERNAL_ERROR`, with no stack trace, SQL or class names in the body.
 - **X6** CORS allows only the origins in `FRONTEND_ORIGINS` (default `http://localhost:5173`).
 - **X7** The database URL and credentials, `JWT_SECRET` and the admin credentials come only from the environment. None are committed.
+- **X8** The server listens on the port in `PORT`, default 8080.
+- **X9** A wrong HTTP method on a known path → 405 `METHOD_NOT_ALLOWED`. A request body with an unsupported content type → 415 `UNSUPPORTED_MEDIA_TYPE`. Neither becomes a 500.
 
 ### Frontend (U)
 - **U1** Register and login forms validate as in A4 before sending, and show the server's field errors next to the fields.
@@ -168,11 +170,15 @@ A path id that is not a number returns 400 `VALIDATION_FAILED`. An unknown route
 | 401 | `INVALID_CREDENTIALS` | Login failed |
 | 403 | `FORBIDDEN` | Wrong role |
 | 403 | `NOT_BOOKING_OWNER` | Cancelling someone else's booking |
-| 404 | `EVENT_NOT_FOUND`, `BOOKING_NOT_FOUND`, `NOT_FOUND` | Unknown event, booking or route |
-| 409 | `EMAIL_ALREADY_REGISTERED`, `EVENT_CODE_TAKEN`, `EVENT_HAS_BOOKINGS`, `EVENT_ALREADY_STARTED`, `INSUFFICIENT_SEATS`, `BOOKING_ALREADY_CANCELLED` | The request conflicts with the current state |
+| 404 | `EVENT_NOT_FOUND`, `BOOKING_NOT_FOUND`, `NOT_FOUND` | Unknown (or deleted) event, unknown booking or route |
+| 405 | `METHOD_NOT_ALLOWED` | Known path, wrong HTTP method |
+| 409 | `EMAIL_ALREADY_REGISTERED`, `EVENT_CODE_TAKEN`, `EVENT_HAS_BOOKINGS`, `EVENT_ALREADY_STARTED`, `INSUFFICIENT_SEATS`, `BOOKING_ALREADY_CANCELLED`, `SEAT_LIMIT_EXCEEDED` | The request conflicts with the current state |
+| 415 | `UNSUPPORTED_MEDIA_TYPE` | Request body is not `application/json` |
 | 500 | `INTERNAL_ERROR` | Anything unexpected |
 
 ## 6. Data model (PostgreSQL, Flyway migrations)
+
+This is the **end state**. Migrations reach it one slice at a time (V1 users, V2 events, V3 bookings, V4 soft delete), and a pushed migration is never edited.
 
 ```sql
 -- V1__users.sql
@@ -197,22 +203,25 @@ CREATE TABLE events (
                   CHECK (category IN ('CONCERT','CONFERENCE','SPORTS','THEATRE','OTHER')),
   starts_at       TIMESTAMPTZ   NOT NULL,
   ticket_price    NUMERIC(10,2) NOT NULL CHECK (ticket_price >= 0),
-  seats_available INTEGER       NOT NULL CHECK (seats_available >= 0),   -- backs E14, B7
+  seats_available INTEGER       NOT NULL
+                  CHECK (seats_available BETWEEN 0 AND 1000000),          -- backs E14, B7
   created_at      TIMESTAMPTZ   NOT NULL,
   updated_at      TIMESTAMPTZ   NOT NULL,
-  CONSTRAINT events_code_uk UNIQUE (code),                                 -- backs E3, E8
+  deleted_at      TIMESTAMPTZ,                                             -- soft delete, E11
   CONSTRAINT events_code_upper_ck CHECK (code = upper(code))
 );
-CREATE INDEX events_starts_at_idx ON events (starts_at);                   -- upcoming list, date filters, sort
+-- Codes are unique among live events only, so a deleted event's code can be reused (E3, E8).
+CREATE UNIQUE INDEX events_code_live_uk ON events (code) WHERE deleted_at IS NULL;
+CREATE INDEX events_starts_at_idx ON events (starts_at) WHERE deleted_at IS NULL; -- upcoming list, filters, sort
 
 -- V3__bookings.sql
 CREATE TABLE bookings (
   id           BIGINT GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
   user_id      BIGINT        NOT NULL REFERENCES users (id),
-  event_id     BIGINT        NOT NULL REFERENCES events (id) ON DELETE CASCADE, -- E11 (only cancelled ones remain then)
+  event_id     BIGINT        NOT NULL REFERENCES events (id),   -- events are soft-deleted, so no cascade
   tickets      INTEGER       NOT NULL CHECK (tickets >= 1),
   unit_price   NUMERIC(10,2) NOT NULL CHECK (unit_price >= 0),
-  total_price  NUMERIC(12,2) NOT NULL,
+  total_price  NUMERIC(19,2) NOT NULL,                          -- 1,000,000 x 1,000,000 fits
   status       VARCHAR(10)   NOT NULL CHECK (status IN ('CONFIRMED','CANCELLED')),
   booked_at    TIMESTAMPTZ   NOT NULL,
   cancelled_at TIMESTAMPTZ,
@@ -223,15 +232,17 @@ CREATE INDEX bookings_user_idx  ON bookings (user_id, booked_at DESC);      -- B
 CREATE INDEX bookings_event_idx ON bookings (event_id, status);             -- E12 check
 ```
 
-The key statements (see D-06):
-- **Book:** `UPDATE events SET seats_available = seats_available - :n, updated_at = :now WHERE id = :id AND seats_available >= :n AND starts_at > :now`, then an INSERT into `bookings`, in one transaction.
+The key statements (see D-06). These are the end state; PLAN.md reaches them test-first, starting from a naive read-then-write:
+- **Book:** `UPDATE events SET seats_available = seats_available - :n, updated_at = :now WHERE id = :id AND deleted_at IS NULL AND seats_available >= :n AND starts_at > :now`, then an INSERT into `bookings`, in one transaction.
+- **Delete and add-seats:** `SELECT … FOR UPDATE` on the event row first. Then count confirmed bookings, or sum their tickets for the cap, and finally update. This serialises them with bookings, which lock the same row.
 - **Cancel:** `UPDATE bookings SET status='CANCELLED', cancelled_at=:now WHERE id=:id AND user_id=:uid AND status='CONFIRMED'`, then `UPDATE events SET seats_available = seats_available + :t`, in one transaction. The rule that the event has not started is checked first, inside the same transaction.
 
 ## 7. Commands (created in Phase 2 and 3)
 
 ```
-cd backend && ./mvnw verify                 # unit + integration tests, JaCoCo report; Docker must be running
-cd backend && ./mvnw spring-boot:run        # needs SPRING_DATASOURCE_URL/USERNAME/PASSWORD, JWT_SECRET, ADMIN_* (see .env.example)
+cd backend && ./mvnw verify                 # unit (*Test, Surefire) + integration (*IT, Failsafe) tests, one JaCoCo report; Docker must be running
+docker compose -f backend/compose.yaml up -d  # local PostgreSQL for running the app (password from POSTGRES_PASSWORD, never committed)
+cd backend && ./mvnw spring-boot:run        # needs SPRING_DATASOURCE_URL/USERNAME/PASSWORD, JWT_SECRET, ADMIN_*, optional PORT (see .env.example)
 cd frontend && npm ci && npm run dev        # http://localhost:5173, Vite proxies /api to :8080
 cd frontend && npm test -- --coverage       # Vitest
 cd frontend && npm run build                # production bundle in dist/
@@ -269,8 +280,8 @@ public Booking book(long userId, long eventId, int tickets) {
 ## 10. Testing strategy
 
 See `docs/decisions.md` D-11:
-- Unit tests for the rules.
-- `@WebMvcTest` for HTTP contracts and security.
+- Unit tests (`*Test`, run by Surefire), including a Mockito test of each service rule.
+- HTTP and integration tests (`*IT`, run by Failsafe). One JaCoCo report and one HTML test report cover both.
 - Testcontainers PostgreSQL for the SQL, constraints, full flows and the concurrency tests (B7, B13).
 - Vitest and RTL for the SPA.
 - Playwright end-to-end tests are cuttable.

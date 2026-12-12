@@ -93,7 +93,8 @@ The project lives in `C:\Users\tanay\OneDrive\Desktop\...` and must not move.
   - Only if exactly 1 row changes does it run `UPDATE events SET seats_available = seats_available + :tickets WHERE id = :eventId`, in the same transaction.
   - The second concurrent cancel waits for the row lock, re-checks `status = 'CONFIRMED'`, finds it false and changes 0 rows. It then returns `BOOKING_ALREADY_CANCELLED`, so seats are returned exactly once.
 - **Overwriting seats from other writes:** the update endpoint (`PUT`) cannot change seats (see D-12), and its SQL never writes `seats_available`. So an admin edit cannot overwrite a concurrent booking's decrement. `add-seats` uses `seats_available = seats_available + :n`.
-- **Deleting an event while someone books it:** the delete first locks the event row (`SELECT … FOR UPDATE`) and only then counts confirmed bookings. Bookings lock the same row through their UPDATE, so the two are serialised.
+- **Deleting an event while someone books it:** the delete first locks the event row (`SELECT … FOR UPDATE`) and only then counts confirmed bookings. Bookings lock the same row through their UPDATE, so the two are serialised. The booking UPDATE also requires `deleted_at IS NULL`. A booking that waited behind a delete therefore re-checks, finds the event deleted, and gets 404.
+- **How the code gets there (honest TDD, D-15):** the first booking implementation is a naive read-then-write. The concurrency test is written against it and must be seen to fail (oversold seats) before the conditional UPDATE replaces it. Cancellation follows the same path.
 
 ## D-07 Data access and migrations
 
@@ -126,7 +127,7 @@ The project lives in `C:\Users\tanay\OneDrive\Desktop\...` and must not move.
 ## D-09 Money
 
 - **Options:** `double` (rejected: binary floating point, so 0.1 + 0.2 ≠ 0.3), integer minor units (`long` paise), or `BigDecimal` with `NUMERIC`.
-- **Choice:** **`BigDecimal`** in Java and **`NUMERIC(10,2)`** in PostgreSQL. Booking totals use `NUMERIC(12,2)`.
+- **Choice:** **`BigDecimal`** in Java and **`NUMERIC(10,2)`** in PostgreSQL. Booking totals use `NUMERIC(19,2)`. The Phase 1 plan used `NUMERIC(12,2)`, which overflows at the largest valid booking: 1,000,000 × 1,000,000 = 10¹², which needs 13 integer digits (corrected in D-15).
   - The total is `unitPrice.multiply(BigDecimal.valueOf(tickets))`, which is exact.
   - JSON carries amounts as numbers with two decimals, e.g. `1499.50`. Jackson reads JSON numbers straight into `BigDecimal` without going through `double`.
   - Input with more than 2 decimal places is rejected.
@@ -147,7 +148,7 @@ The project lives in `C:\Users\tanay\OneDrive\Desktop\...` and must not move.
     "code": "INSUFFICIENT_SEATS"
   }
   ```
-- **Coverage:** the same shape for every error, including 401 and 403 from Spring Security (custom `AuthenticationEntryPoint` and `AccessDeniedHandler`) and unexpected 500s (no stack trace or SQL in the body).
+- **Coverage:** the same shape for every error, including 401 and 403 from Spring Security (custom `AuthenticationEntryPoint` and `AccessDeniedHandler`), 405 and 415 from Spring MVC, and unexpected 500s (no stack trace or SQL in the body).
 - **Codes and statuses:** listed in SPEC.md §5. A `code` never changes once published; `detail` text may.
 
 ## D-11 Test strategy
@@ -166,8 +167,10 @@ The project lives in `C:\Users\tanay\OneDrive\Desktop\...` and must not move.
   - Testcontainers gives every run a clean, local, free PostgreSQL. It needs no network or secrets, and a reviewer can run it with Docker alone.
   - A Neon test branch stays a documented fallback only if Docker becomes unavailable. It would be pointed to via `SPRING_DATASOURCE_*` variables.
 - **Why not H2:** the brief rejects in-memory databases. The concurrency behaviour also depends on PostgreSQL's locking.
+- **Test runners:** unit tests are `*Test` and run in Maven's `test` phase (Surefire). Integration tests are `*IT` and run in `integration-test`/`verify` (**Failsafe**). Surefire ignores `*IT` by default, so without Failsafe those tests would silently never run (corrected in D-15).
 - **Reports:**
-  - `./mvnw verify` produces the Surefire XML and HTML test report (`maven-surefire-report-plugin`) and the **JaCoCo** coverage report (`target/site/jacoco/index.html`).
+  - `./mvnw verify` produces one HTML test report built from both `surefire-reports` and `failsafe-reports` (`maven-surefire-report-plugin`).
+  - It also produces one **JaCoCo** coverage report (`target/site/jacoco/index.html`) from a single execution file that both runners append to.
   - The frontend runs `vitest run --coverage`.
   - A snapshot of these reports goes into `docs/test-report/` for the README, because the brief asks for "a test report showing the results".
 - **Coverage target:** at least 85% line coverage for the backend. A JaCoCo `check` fails the build below 80%.
@@ -176,12 +179,15 @@ The project lives in `C:\Users\tanay\OneDrive\Desktop\...` and must not move.
 
 - **Deleting an event that has bookings:**
   - Options: cascade-delete everything, soft-delete, or refuse.
-  - Choice: **refuse with 409 `EVENT_HAS_BOOKINGS`** while any CONFIRMED booking exists. If there are none, delete the event together with its cancelled bookings (FK `ON DELETE CASCADE`).
-  - Reason: silently destroying paid bookings is worse than asking the admin to wait. A "cancel event and refund" flow is out of scope.
+  - Choice: **refuse with 409 `EVENT_HAS_BOOKINGS`** while any CONFIRMED booking exists. If there are none, **soft-delete** it (set `deleted_at`). Revised in D-15; Phase 1 had a hard delete with cascade.
+  - A deleted event behaves as 404 and is hidden from list and search. Cancelled bookings for it stay in the owner's My Bookings. Its code may be reused, because uniqueness is a partial unique index over live events only.
+  - Reason: silently destroying paid bookings is worse than asking the admin to wait, and a cascade would also erase the users' booking history. A "cancel event and refund" flow is out of scope.
 - **Can PUT change the seat count?**
   - **No.** `PUT` updates code, name, venue, category, date/time and price. Any `seatsAvailable` field in its body is ignored.
   - Seats change only through `add-seats`, bookings and cancellations. Each of those is a relative, atomic SQL update, so no request can overwrite another's change (see D-06).
-  - `add-seats` only adds (1 to 100,000 per call). Reducing capacity is out of scope.
+  - `add-seats` only adds (1 to 1,000,000 per call). Reducing capacity is out of scope.
+  - **Seat cap:** `seats_available` stays between 0 and 1,000,000 (validation plus a `CHECK`). `add-seats` refuses with 409 `SEAT_LIMIT_EXCEEDED` when seats + added + tickets held by confirmed bookings would pass 1,000,000. Confirmed tickets are counted because a later cancellation returns them, and that must never hit the `CHECK`. The sum is taken after `SELECT … FOR UPDATE` on the event, so concurrent bookings cannot change it mid-check.
+  - **PUT on a started event:** an unchanged `startsAt` is accepted, so typos can still be fixed. A changed `startsAt` must be in the future.
 - **Does search include past events?**
   - **No.** List and search both return upcoming events only (`starts_at > now`), because the UI's purpose is booking.
   - A date range in the past simply returns nothing.
@@ -241,6 +247,31 @@ The instructions say to decide instead of waiting for approval, and to record it
 - `/plan` saves to `tasks/plan.md` by default. Per the instructions it is saved as **`PLAN.md`** in the repo root.
 - Phases are assumed to map as: Phase 2 = backend, Phase 3 = frontend, Phase 4 = end-to-end testing, docs and deployment. PLAN.md milestones follow that order.
 - Phase 1 is one commit (setup and planning only). From Phase 2 on, commits follow the test → feat → refactor rhythm, as the brief's "commit frequently" asks.
+
+## D-15 Corrections to the plan at the start of Phase 2
+
+The candidate's review of the Phase 1 plan found these problems. Each is fixed in SPEC.md and PLAN.md.
+
+| Problem | Fix |
+|---|---|
+| `*IT` tests never run under Surefire | Add `maven-failsafe-plugin`. JaCoCo and the HTML report cover both runners. |
+| `total_price NUMERIC(12,2)` overflows | `NUMERIC(19,2)`. Seats capped at 1,000,000 (validation + `CHECK`). `add-seats` past the cap → 409 `SEAT_LIMIT_EXCEEDED` (see D-12). |
+| Cascade delete erases booking history | Soft delete with `deleted_at` and a partial unique index on live codes. Deleted events behave as 404 (see D-12). |
+| `PUT` could not edit a started event at all | An unchanged `startsAt` is accepted; a changed one must be in the future. |
+| 405 and 415 would fall through to 500 | Mapped to `METHOD_NOT_ALLOWED` and `UNSUPPORTED_MEDIA_TYPE`. |
+| Two instances starting together could both insert the admin | `INSERT … ON CONFLICT (email) DO NOTHING`. |
+| Port fixed at 8080, but hosting platforms set `PORT` | `server.port=${PORT:8080}`. |
+| The concurrency tests could only ever be green on first run (a fake red) | T1.8 starts naive. Ticket-limit tests drive a Java check. The race test must fail against read-then-write before the conditional UPDATE is written. The same applies to cancel. |
+| Service rules were only covered through HTTP | Each new service rule also gets a Mockito unit test. |
+
+`compose.yaml` was added so a reviewer can run the app against a local PostgreSQL. Its password comes from `${POSTGRES_PASSWORD}`, so no real password is committed.
+
+## D-16 Phases 1 and 2 share one transcript
+
+- **Fact:** Phase 2 was started in the **same** Claude Code session as Phase 1 (`f8a40809`). At the start of Phase 2, that session's `.jsonl` was the only one in the project folder, and it was still being written.
+- **Conflict:** the Phase 2 instructions say to copy the finished Phase 1 transcript, and also never to touch the agent's own session. The Phase 1 transcript *is* the running session, so copying it now would copy an incomplete, live file.
+- **Choice:** don't copy it in Phase 2. The next phase, run in a **new** session, copies `f8a40809` (now covering Phases 1 and 2) as its first task, with the same redaction rules.
+- **Reason:** this follows the stricter rule (never touch your own session), and it keeps the transcript complete and unedited.
 
 ---
 
