@@ -16,6 +16,8 @@ export default defineConfig({
   },
   test: {
     environment: 'jsdom',
+    // Pin the zone so local-time assertions mean the same on every machine (IST = UTC+05:30).
+    env: { TZ: 'Asia/Kolkata' },
     setupFiles: ['./src/test/setup.ts'],
     include: ['src/**/*.test.{ts,tsx}'],
     coverage: {
