@@ -289,6 +289,20 @@ The candidate's review of the Phase 1 plan found these problems. Each is fixed i
   - Icons: Phosphor (`@phosphor-icons/react`), the skill's default set, in one stroke weight.
 - **Impeccable context:** `PRODUCT.md` records product truth. Facts are marked *(inferred)* because the developer asked for decisions rather than an interview. The direction above is pinned, so Impeccable's concept roll is skipped, as its playbook allows for a pinned direction. `DESIGN.md` is generated from the built screens at the end, not invented up front.
 
+## D-21 Frontend audit, polish and walkthrough (Phase 3)
+
+- **Impeccable audit of the running app: 14/20 (Good).** Accessibility 3, performance 3, theming 3, responsive 2, integrity 3. The rendered scan and the detector found no other mechanical issues.
+- **Fixed test-first** (commit `121f1d6`):
+  - the "To" date input spilled out of its column at 360 px;
+  - the phone header wrapped raggedly, and nav links were 36 px tall;
+  - the search panel filled the first phone screen, so filters now sit behind "More filters" below `md`;
+  - "Sold out" was printed twice on one card;
+  - event titles skipped a heading level;
+  - gray tagline text sat on marigold;
+  - a global reduced-motion kill switch was replaced by dropping only the press-scale.
+- **Kept on purpose:** the detector's `cream-palette` warning. The warm paper is the pinned "box office ticket" direction (D-19), and Impeccable's own rule is that a pinned brief wins over a saturated-pattern warning.
+- **Playwright walkthrough** (`frontend/e2e/walkthrough.spec.ts`): register, wrong password, admin creates four events, search, book, sold out, My Bookings, cancel, edit, add seats, a refused delete and a successful one. Then every screen at 360, 768 and 1280 px, with checks that nothing scrolls sideways and no input spills out of its form. Screenshots are in `docs/screenshots/`. The run expects an empty database (`frontend/e2e/README.md`).
+
 ## D-20 Frontend technical decisions
 
 - **Stack:** React, TypeScript, Vite, Tailwind CSS v4 (`@tailwindcss/vite`) and React Router. **No state or data library:** auth lives in one React context, and each screen loads its data with a small `useEffect` hook. Nothing so far needs caching or cross-screen sharing that would justify TanStack Query or Redux.
