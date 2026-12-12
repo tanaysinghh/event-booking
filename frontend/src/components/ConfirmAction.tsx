@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useId, useRef, useState } from 'react'
 
 type Props = {
   label: string
@@ -17,6 +17,7 @@ export function ConfirmAction({ label, prompt, confirmLabel, keepLabel, onConfir
   const [asking, setAsking] = useState(false)
   const [busy, setBusy] = useState(false)
   const keepRef = useRef<HTMLButtonElement>(null)
+  const promptId = useId()
 
   useEffect(() => {
     if (asking) keepRef.current?.focus()
@@ -30,8 +31,11 @@ export function ConfirmAction({ label, prompt, confirmLabel, keepLabel, onConfir
     )
   }
   return (
-    <div className="flex basis-full flex-wrap items-center justify-end gap-2 rounded-xl border-2 border-danger bg-danger-soft p-3">
-      <p className="mr-auto font-semibold text-danger">{prompt}</p>
+    // The group is named by the question, so moving focus into it announces what is being decided.
+    <div role="group" aria-labelledby={promptId} className="flex basis-full flex-wrap items-center justify-end gap-2 rounded-xl border-2 border-danger bg-danger-soft p-3">
+      <p id={promptId} className="mr-auto font-semibold text-danger">
+        {prompt}
+      </p>
       <button ref={keepRef} type="button" className="btn-secondary" onClick={() => setAsking(false)} disabled={busy}>
         {keepLabel}
       </button>
