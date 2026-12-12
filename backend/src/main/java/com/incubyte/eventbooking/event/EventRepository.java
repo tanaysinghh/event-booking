@@ -60,7 +60,18 @@ public class EventRepository {
 	}
 
 	public Optional<Event> findById(long id) {
-		throw new UnsupportedOperationException("not implemented yet");
+		return jdbc.sql("SELECT * FROM events WHERE id = :id")
+			.param("id", id)
+			.query(EventRepository::map)
+			.optional();
+	}
+
+	public void updateSeats(long id, int seatsAvailable, Instant now) {
+		jdbc.sql("UPDATE events SET seats_available = :seats, updated_at = :now WHERE id = :id")
+			.param("seats", seatsAvailable)
+			.param("now", utc(now))
+			.param("id", id)
+			.update();
 	}
 
 	static OffsetDateTime utc(Instant instant) {
