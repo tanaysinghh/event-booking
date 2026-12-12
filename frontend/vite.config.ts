@@ -16,6 +16,8 @@ export default defineConfig({
   },
   test: {
     environment: 'jsdom',
+    // Form tests type every field with user-event; 5 s was too tight while the API, Vite and Docker ran.
+    testTimeout: 15_000,
     // Pin the zone so local-time assertions mean the same on every machine (IST = UTC+05:30).
     env: { TZ: 'Asia/Kolkata' },
     setupFiles: ['./src/test/setup.ts'],
