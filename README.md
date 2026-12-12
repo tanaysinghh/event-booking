@@ -1,5 +1,7 @@
 # Event Ticket Booking System
 
+[![CI](https://github.com/tanaysinghh/event-booking/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/tanaysinghh/event-booking/actions/workflows/ci.yml)
+
 A full-stack ticket booking app built test-first for Incubyte's Software Craftsperson Apprentice assessment. The stack is a Spring Boot API with PostgreSQL, and a React + TypeScript + Tailwind single-page app.
 
 > **Status: Phase 1 (planning).** No application code yet. This README will be completed in the final phase with setup steps, screenshots, the test report and the "My AI Usage" section.
