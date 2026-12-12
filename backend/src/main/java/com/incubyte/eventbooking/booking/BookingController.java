@@ -1,10 +1,13 @@
 package com.incubyte.eventbooking.booking;
 
+import java.util.List;
+
 import jakarta.validation.Valid;
 
 import org.springframework.http.HttpStatus;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.security.oauth2.jwt.Jwt;
+import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
@@ -27,6 +30,11 @@ class BookingController {
 	@ResponseStatus(HttpStatus.CREATED)
 	BookingResponse book(@PathVariable long eventId, @Valid @RequestBody BookRequest request, @AuthenticationPrincipal Jwt jwt) {
 		return BookingResponse.from(bookings.book(userId(jwt), eventId, request.tickets()));
+	}
+
+	@GetMapping("/api/bookings/me")
+	List<BookingResponse> myBookings(@AuthenticationPrincipal Jwt jwt) {
+		return bookings.bookingsOf(userId(jwt)).stream().map(BookingResponse::from).toList();
 	}
 
 	// The token's subject is the user id (A7); the caller cannot book on someone else's behalf.

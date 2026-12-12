@@ -3,6 +3,7 @@ package com.incubyte.eventbooking.booking;
 import java.math.BigDecimal;
 import java.time.Clock;
 import java.time.Instant;
+import java.util.List;
 
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -37,6 +38,10 @@ public class BookingService {
 		BigDecimal unitPrice = event.ticketPrice();
 		return bookings.insertConfirmed(userId, event, tickets, unitPrice,
 				unitPrice.multiply(BigDecimal.valueOf(tickets)), now);
+	}
+
+	public List<Booking> bookingsOf(long userId) {
+		return bookings.findByUser(userId);
 	}
 
 	/** Only explains a refusal the update already made; it does not decide anything. */
