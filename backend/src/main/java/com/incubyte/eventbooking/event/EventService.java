@@ -51,10 +51,9 @@ public class EventService {
 				events.countSearch(criteria, now));
 	}
 
+	/** The plain list is a search with no filters, so both always agree on what "upcoming" means. */
 	public PageResponse<Event> listUpcoming(int page, int size) {
-		Instant now = clock.instant();
-		return PageResponse.of(events.findUpcoming(now, size, (long) page * size), page, size,
-				events.countUpcoming(now));
+		return search(SearchCriteria.NONE, page, size);
 	}
 
 }

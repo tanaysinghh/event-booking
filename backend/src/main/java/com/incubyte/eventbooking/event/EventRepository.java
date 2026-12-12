@@ -41,27 +41,7 @@ public class EventRepository {
 			.single();
 	}
 
-	/** Upcoming means it starts strictly after now; "now" comes from the application clock (D-08). */
-	public List<Event> findUpcoming(Instant now, int limit, long offset) {
-		return jdbc.sql("""
-				SELECT * FROM events
-				WHERE starts_at > :now
-				ORDER BY starts_at, id
-				LIMIT :limit OFFSET :offset""")
-			.param("now", utc(now))
-			.param("limit", limit)
-			.param("offset", offset)
-			.query(EventRepository::map)
-			.list();
-	}
-
-	public long countUpcoming(Instant now) {
-		return jdbc.sql("SELECT count(*) FROM events WHERE starts_at > :now")
-			.param("now", utc(now))
-			.query(Long.class)
-			.single();
-	}
-
+	/** Upcoming events matching the criteria; "upcoming" means starting strictly after now (D-08). */
 	public List<Event> search(SearchCriteria criteria, Instant now, int limit, long offset) {
 		Filter filter = Filter.of(criteria, now);
 		return jdbc.sql("SELECT * FROM events WHERE " + filter.where() + " ORDER BY starts_at, id LIMIT :limit OFFSET :offset")
