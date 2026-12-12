@@ -9,12 +9,26 @@ const ADMIN_PASSWORD = process.env.ADMIN_PASSWORD ?? ''
 const RUN = Date.now().toString(36).toUpperCase().slice(-4) // keeps event codes unique across runs
 const SHOTS = '../docs/screenshots'
 
-const user = { name: 'Priya Sharma', email: `priya.${RUN.toLowerCase()}@example.com`, password: 'front-row-2027' }
+// In CI a missing admin login must fail the run, never silently skip it; locally the tests skip.
+if (process.env.CI && (!ADMIN_EMAIL || !ADMIN_PASSWORD)) {
+  throw new Error('ADMIN_EMAIL and ADMIN_PASSWORD must be set in CI for the walkthrough')
+}
+
+/** A local datetime-local value `days` from today at hh:mm, so the events are always in the future. */
+function daysFromNow(days: number, hh: number, mm: number): string {
+  const d = new Date()
+  d.setDate(d.getDate() + days)
+  d.setHours(hh, mm, 0, 0)
+  const pad = (n: number) => String(n).padStart(2, '0')
+  return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}`
+}
+
+const user = { name: 'Priya Sharma', email: `priya.${RUN.toLowerCase()}@example.com`, password: 'front-row-seat' }
 const events = {
-  festival: { code: `SUNBURN-${RUN}`, name: 'Sunburn Arena', venue: 'NSCI Dome, Mumbai', category: 'CONCERT', startsAt: '2027-02-14T19:30', price: '2499', seats: '3' },
-  indie: { code: `INDIE-${RUN}`, name: 'Indie Night at antiSOCIAL', venue: 'antiSOCIAL, Khar', category: 'CONCERT', startsAt: '2027-02-20T21:00', price: '799.50', seats: '1' },
-  summit: { code: `DEVSUMMIT-${RUN}`, name: 'Bengaluru Dev Summit', venue: 'KTPO, Whitefield', category: 'CONFERENCE', startsAt: '2027-03-05T09:30', price: '4999', seats: '250' },
-  chess: { code: `CHESS-${RUN}`, name: 'City Chess Open', venue: 'Bal Gandharva, Pune', category: 'OTHER', startsAt: '2027-03-12T10:00', price: '0', seats: '40' },
+  festival: { code: `SUNBURN-${RUN}`, name: 'Sunburn Arena', venue: 'NSCI Dome, Mumbai', category: 'CONCERT', startsAt: daysFromNow(60, 19, 30), price: '2499', seats: '3' },
+  indie: { code: `INDIE-${RUN}`, name: 'Indie Night at antiSOCIAL', venue: 'antiSOCIAL, Khar', category: 'CONCERT', startsAt: daysFromNow(66, 21, 0), price: '799.50', seats: '1' },
+  summit: { code: `DEVSUMMIT-${RUN}`, name: 'Bengaluru Dev Summit', venue: 'KTPO, Whitefield', category: 'CONFERENCE', startsAt: daysFromNow(79, 9, 30), price: '4999', seats: '250' },
+  chess: { code: `CHESS-${RUN}`, name: 'City Chess Open', venue: 'Bal Gandharva, Pune', category: 'OTHER', startsAt: daysFromNow(86, 10, 0), price: '0', seats: '40' },
 }
 
 test.describe.configure({ mode: 'serial' })
