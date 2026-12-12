@@ -279,6 +279,30 @@ The candidate's review of the Phase 1 plan found these problems. Each is fixed i
 - **Login timing:** an unknown email is checked against a placeholder BCrypt hash, so failed logins cost the same whatever the email (Phase 2 review).
 - **Cut list:** nothing was cut. Pagination (T3.2), CORS (T3.9) and the coverage gate (T3.10) were all built.
 
+## D-19 Frontend design direction: "box office ticket"
+
+- **How it was chosen:** ui-ux-pro-max's design-system search for an event ticketing product recommended "Vibrant & Block-based" (bold, high contrast, geometric) with Righteous for display and Poppins for body, for music and entertainment. Its palette, a near-black navy with a green call to action, is the generic dark-dashboard default, so the palette was replaced and the style and type kept.
+- **Choice:** a box-office ticket on warm paper, in a light theme, because people book tickets in ordinary daylight on phones and laptops.
+  - Colours: paper `#FAF6EE`, ink `#16161D`, marigold `#F5B700` as a fill with ink text, electric indigo `#4338CA` for primary actions (white text, about 7.6:1), and semantic red and green, always with a text label.
+  - Signature: each event card is a ticket stub. A date stub (big day, month, weekday) sits on one side of a perforated tear line with notched edges. Prices use tabular figures, and the quantity picker reads "Admit N".
+  - Type: Righteous for display, Poppins for body, both self-hosted through Fontsource, so no runtime call to Google.
+  - Icons: Phosphor (`@phosphor-icons/react`), the skill's default set, in one stroke weight.
+- **Impeccable context:** `PRODUCT.md` records product truth. Facts are marked *(inferred)* because the developer asked for decisions rather than an interview. The direction above is pinned, so Impeccable's concept roll is skipped, as its playbook allows for a pinned direction. `DESIGN.md` is generated from the built screens at the end, not invented up front.
+
+## D-20 Frontend technical decisions
+
+- **Stack:** React, TypeScript, Vite, Tailwind CSS v4 (`@tailwindcss/vite`) and React Router. **No state or data library:** auth lives in one React context, and each screen loads its data with a small `useEffect` hook. Nothing so far needs caching or cross-screen sharing that would justify TanStack Query or Redux.
+- **API client:** one `fetch` wrapper (`src/api/client.ts`) that adds the bearer token, except on `/api/auth/register` and `/api/auth/login`, which never receive a stored token. Every non-2xx answer becomes an `ApiError(status, code, detail, fieldErrors)`. A network failure becomes `ApiError(0, "NETWORK_ERROR", …)`, and a body that is not problem+json keeps its status with code `UNKNOWN_ERROR`.
+- **Session:** only a 401 whose code is `UNAUTHENTICATED` ends the session. `INVALID_CREDENTIALS` is a form error. The token is kept in `localStorage` with its `expiresAt` (D-05); an expired token is dropped on load.
+- **Money:** the API sends prices as JSON numbers with at most 2 decimals. The client converts them once to integer paise (`Math.round(n * 100)`, exact for 2-decimal values under 10^13), multiplies in paise, and formats with `Intl.NumberFormat("en-IN", { currency: "INR" })`. So 0.10 × 3 shows ₹0.30, not ₹0.30000000000000004.
+- **Time:**
+  - Every time sent to the API is an ISO-8601 string with an offset: `toISOString()`, which ends in `Z`.
+  - A `to` date filter covers the whole chosen day: it is sent as the last millisecond of that local day.
+  - The edit form sends the event's original `startsAt` string unchanged unless the user edits that field, so an untouched start never trips the "a changed start must be in the future" rule (E7).
+- **Dev server:** Vite on port 5173 with `strictPort`, proxying `/api` to `http://localhost:8080`, so the browser makes same-origin calls and needs no CORS.
+- **Tests:** Vitest with jsdom, React Testing Library and user-event, plus `@vitest/coverage-v8`. Component tests mock the API module, and API-client tests stub `fetch`. Playwright drives the running app for the end-to-end walkthrough and the screenshots in `docs/screenshots/`.
+- **OneDrive:** OneDrive was not running when the frontend was scaffolded (checked with `Get-Process`), so `frontend/node_modules` stays a normal folder; the planned junction (D-04) would only add complexity. If OneDrive is started later, pause syncing before `npm install`.
+
 ## D-18 Co-author trailer address is noreply@anthropic.com
 
 - **Change:** every AI-assisted commit ends with `Co-authored-by: Claude <noreply@anthropic.com>`. Until 12 Dec 2026 the trailer was `Co-authored-by: Claude <AI@users.noreply.github.com>`. The setting is `attribution.commit` in `.claude/settings.local.json`.
