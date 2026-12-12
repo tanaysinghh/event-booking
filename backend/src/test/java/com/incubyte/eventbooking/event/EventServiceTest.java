@@ -112,6 +112,30 @@ class EventServiceTest {
 			.isInstanceOfSatisfying(ApiException.class, e -> assertThat(e.code()).isEqualTo(ErrorCode.EVENT_NOT_FOUND));
 	}
 
+	@Test
+	void addingSeatsPastTheCapCountingConfirmedTicketsIsRejected() {
+		when(events.lockById(7)).thenReturn(Optional.of(withSeats(7, 998_000)));
+		when(events.confirmedTickets(7)).thenReturn(1_000L);
+
+		assertThatThrownBy(() -> service.addSeats(7, 2_000))
+			.isInstanceOfSatisfying(ApiException.class,
+					e -> assertThat(e.code()).isEqualTo(ErrorCode.SEAT_LIMIT_EXCEEDED));
+	}
+
+	@Test
+	void addingSeatsUpToTheCapIsAllowed() {
+		when(events.lockById(7)).thenReturn(Optional.of(withSeats(7, 998_000)));
+		when(events.confirmedTickets(7)).thenReturn(1_000L);
+		when(events.addSeats(7, 1_000, NOW)).thenReturn(withSeats(7, 999_000));
+
+		assertThat(service.addSeats(7, 1_000).seatsAvailable()).isEqualTo(999_000);
+	}
+
+	static Event withSeats(long id, int seats) {
+		return new Event(id, "CODE", "Name", "Venue", Category.CONCERT, NOW.plusSeconds(86_400),
+				new BigDecimal("10.00"), seats);
+	}
+
 	static Event existing(long id, Instant startsAt) {
 		return new Event(id, "CODE", "Name", "Venue", Category.CONCERT, startsAt, new BigDecimal("100.00"), 10);
 	}

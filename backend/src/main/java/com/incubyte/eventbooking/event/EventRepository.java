@@ -128,6 +128,18 @@ public class EventRepository {
 			.optional();
 	}
 
+	public Optional<Event> lockById(long id) {
+		throw new UnsupportedOperationException("not implemented yet");
+	}
+
+	public long confirmedTickets(long eventId) {
+		throw new UnsupportedOperationException("not implemented yet");
+	}
+
+	public Event addSeats(long id, int seats, Instant now) {
+		throw new UnsupportedOperationException("not implemented yet");
+	}
+
 	public Optional<Event> findById(long id) {
 		return jdbc.sql("SELECT * FROM events WHERE id = :id")
 			.param("id", id)
