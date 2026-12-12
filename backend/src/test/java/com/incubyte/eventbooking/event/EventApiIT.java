@@ -10,6 +10,8 @@ import java.util.List;
 import java.util.Map;
 
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
 import org.springframework.http.HttpHeaders;
 
 import com.incubyte.eventbooking.support.ApiIT;
@@ -83,6 +85,36 @@ class EventApiIT extends ApiIT {
 			.expectStatus().isOk()
 			.expectBody()
 			.jsonPath("$.items[*].code").isEqualTo(List.of("AAA", "CCC", "BBB"));
+	}
+
+	@Test
+	void pagesSplitTheSortedListAndReportTheTotals() {
+		String admin = adminToken();
+		createEvent(admin, "FIRST", "2026-12-10T10:00:00Z");
+		createEvent(admin, "SECOND", "2026-12-11T10:00:00Z");
+		createEvent(admin, "THIRD", "2026-12-12T10:00:00Z");
+
+		for (String path : List.of("/api/events?page=1&size=2", "/api/events/search?page=1&size=2")) {
+			http.get().uri(path).header(HttpHeaders.AUTHORIZATION, bearer(admin))
+				.exchange()
+				.expectStatus().isOk()
+				.expectBody()
+				.jsonPath("$.items[*].code").isEqualTo(List.of("THIRD"))
+				.jsonPath("$.page").isEqualTo(1)
+				.jsonPath("$.size").isEqualTo(2)
+				.jsonPath("$.totalItems").isEqualTo(3)
+				.jsonPath("$.totalPages").isEqualTo(2);
+		}
+	}
+
+	@ParameterizedTest(name = "{0}")
+	@ValueSource(strings = { "/api/events?size=101", "/api/events?size=0", "/api/events?page=-1",
+			"/api/events/search?size=101", "/api/events/search?page=-1" })
+	void outOfRangePagingIs400ValidationFailed(String path) {
+		http.get().uri(path).header(HttpHeaders.AUTHORIZATION, bearer(userToken("asha@example.com")))
+			.exchange()
+			.expectStatus().isBadRequest()
+			.expectBody().jsonPath("$.code").isEqualTo("VALIDATION_FAILED");
 	}
 
 	private void createEvent(String adminToken, String code, String startsAt) {
