@@ -1,0 +1,16 @@
+@import 'tailwindcss';
+
+/* Box-office ticket palette (decisions D-19). Semantic tokens only; components never use raw hex. */
+@theme {
+  --color-paper: #faf6ee;
+  --color-paper-deep: #f1e9d8;
+  --color-ink: #16161d;
+  --color-ink-soft: #4a4954;
+  --color-marigold: #f5b700;
+  --color-indigo: #4338ca;
+  --color-indigo-deep: #3730a3;
+  --color-danger: #b91c1c;
+  --color-success: #15803d;
+  --font-display: 'Righteous', ui-sans-serif, system-ui, sans-serif;
+  --font-sans: 'Poppins', ui-sans-serif, system-ui, sans-serif;
+}
