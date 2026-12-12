@@ -1,5 +1,7 @@
 package com.incubyte.eventbooking.booking;
 
+import jakarta.validation.Valid;
+
 import org.springframework.http.HttpStatus;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.security.oauth2.jwt.Jwt;
@@ -23,7 +25,7 @@ class BookingController {
 
 	@PostMapping("/api/events/{eventId}/book")
 	@ResponseStatus(HttpStatus.CREATED)
-	BookingResponse book(@PathVariable long eventId, @RequestBody BookRequest request, @AuthenticationPrincipal Jwt jwt) {
+	BookingResponse book(@PathVariable long eventId, @Valid @RequestBody BookRequest request, @AuthenticationPrincipal Jwt jwt) {
 		return BookingResponse.from(bookings.book(userId(jwt), eventId, request.tickets()));
 	}
 

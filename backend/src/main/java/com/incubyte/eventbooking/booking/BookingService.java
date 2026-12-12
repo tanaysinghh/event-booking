@@ -7,6 +7,8 @@ import java.time.Instant;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import com.incubyte.eventbooking.common.ApiException;
+import com.incubyte.eventbooking.common.ErrorCode;
 import com.incubyte.eventbooking.event.Event;
 import com.incubyte.eventbooking.event.EventRepository;
 
@@ -29,7 +31,12 @@ public class BookingService {
 	@Transactional
 	public Booking book(long userId, long eventId, int tickets) {
 		Instant now = clock.instant();
-		Event event = events.findById(eventId).orElseThrow();
+		Event event = events.findById(eventId)
+			.orElseThrow(() -> new ApiException(ErrorCode.EVENT_NOT_FOUND, "No event with id " + eventId + "."));
+		if (tickets > event.seatsAvailable()) {
+			throw new ApiException(ErrorCode.INSUFFICIENT_SEATS,
+					"Only " + event.seatsAvailable() + " seats are available for this event.", "tickets");
+		}
 		events.updateSeats(eventId, event.seatsAvailable() - tickets, now);
 		BigDecimal unitPrice = event.ticketPrice();
 		return bookings.insertConfirmed(userId, event, tickets, unitPrice,
