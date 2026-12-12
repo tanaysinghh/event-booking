@@ -1,5 +1,8 @@
 import { useCallback, useState } from 'react'
 import { useLocation } from 'react-router'
+import { AdminEventActions } from '../admin/AdminEventActions'
+import type { Event } from '../api/types'
+import { useAuth } from '../auth/AuthContext'
 import { listEvents, searchEvents, type SearchCriteria } from '../api/events'
 import { Empty, Loading, LoadError } from '../components/LoadState'
 import { Paging } from '../components/Paging'
@@ -21,15 +24,24 @@ export function EventsPage() {
     [criteria, page],
   )
   const { state, reload, setState } = useLoader(load)
-  const notice = (useLocation().state as { notice?: string } | null)?.notice
+  const routeNotice = (useLocation().state as { notice?: string } | null)?.notice
+  const [flash, setFlash] = useState<string | null>(null)
+  const notice = flash ?? routeNotice
+  const isAdmin = useAuth().session?.user.role === 'ADMIN'
+
+  function updateItems(change: (items: Event[]) => Event[]) {
+    setState((s) => (s.status === 'ready' ? { ...s, data: { ...s.data, items: change(s.data.items) } } : s))
+  }
 
   // Show the new seat count straight away; the next load brings the server's figure.
-  function takeSeats(eventId: number, tickets: number) {
-    setState((s) =>
-      s.status === 'ready'
-        ? { ...s, data: { ...s.data, items: s.data.items.map((e) => (e.id === eventId ? { ...e, seatsAvailable: e.seatsAvailable - tickets } : e)) } }
-        : s,
-    )
+  const takeSeats = (eventId: number, tickets: number) =>
+    updateItems((items) => items.map((e) => (e.id === eventId ? { ...e, seatsAvailable: e.seatsAvailable - tickets } : e)))
+
+  const replaceEvent = (updated: Event) => updateItems((items) => items.map((e) => (e.id === updated.id ? updated : e)))
+
+  function removeEvent(deleted: Event) {
+    updateItems((items) => items.filter((e) => e.id !== deleted.id))
+    setFlash(`Deleted ${deleted.name}.`)
   }
 
   function applySearch(next: SearchCriteria) {
@@ -67,7 +79,11 @@ export function EventsPage() {
           <>
             <div className="grid gap-5 lg:grid-cols-2">
               {state.data.items.map((event) => (
-                <EventCard key={event.id} event={event}>
+                <EventCard
+                  key={event.id}
+                  event={event}
+                  admin={isAdmin && <AdminEventActions event={event} onUpdated={replaceEvent} onDeleted={removeEvent} />}
+                >
                   <BookAction event={event} onBooked={(tickets) => takeSeats(event.id, tickets)} />
                 </EventCard>
               ))}

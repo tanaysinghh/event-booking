@@ -3,6 +3,7 @@ import { LoginPage } from './auth/LoginPage'
 import { RegisterPage } from './auth/RegisterPage'
 import { RequireAdmin } from './auth/RequireAdmin'
 import { RequireAuth } from './auth/RequireAuth'
+import { EditEventPage } from './admin/EditEventPage'
 import { NewEventPage } from './admin/NewEventPage'
 import { MyBookingsPage } from './bookings/MyBookingsPage'
 import { AppShell } from './components/AppShell'
@@ -19,6 +20,7 @@ export default function App() {
           <Route path="/bookings" element={<MyBookingsPage />} />
           <Route element={<RequireAdmin />}>
             <Route path="/admin/events/new" element={<NewEventPage />} />
+            <Route path="/admin/events/:id/edit" element={<EditEventPage />} />
           </Route>
         </Route>
       </Route>

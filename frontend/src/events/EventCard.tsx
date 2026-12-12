@@ -7,7 +7,7 @@ import { dateStub, formatDateTime } from '../lib/time'
 const seatsLabel = (seats: number) => (seats === 0 ? 'Sold out' : `${seats} ${seats === 1 ? 'seat' : 'seats'} left`)
 
 /** An event drawn as a ticket: date stub, tear line, details (D-19). */
-export function EventCard({ event, children }: { event: Event; children?: ReactNode }) {
+export function EventCard({ event, children, admin }: { event: Event; children?: ReactNode; admin?: ReactNode }) {
   const titleId = useId()
   const stub = dateStub(event.startsAt)
   return (
@@ -44,6 +44,7 @@ export function EventCard({ event, children }: { event: Event; children?: ReactN
           </p>
           {children}
         </div>
+        {admin}
       </div>
     </article>
   )

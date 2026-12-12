@@ -22,3 +22,9 @@ export type SearchCriteria = Partial<Record<'name' | 'venue' | 'category' | 'fro
 
 export const searchEvents = (criteria: SearchCriteria, page: number, size: number) =>
   api<Page<Event>>('GET', `/api/events/search?${new URLSearchParams({ ...criteria, page: String(page), size: String(size) })}`)
+
+export const updateEvent = (id: number, input: EventInput) => api<Event>('PUT', `/api/events/${id}`, input)
+
+export const deleteEvent = (id: number) => api('DELETE', `/api/events/${id}`)
+
+export const addSeats = (id: number, seats: number) => api<Event>('POST', `/api/events/${id}/add-seats`, { seats })
