@@ -3,6 +3,8 @@ package com.incubyte.eventbooking.event;
 import java.net.URI;
 
 import jakarta.validation.Valid;
+import jakarta.validation.constraints.Max;
+import jakarta.validation.constraints.Min;
 
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -10,6 +12,7 @@ import org.springframework.web.bind.annotation.ModelAttribute;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
 import com.incubyte.eventbooking.common.PageResponse;
@@ -28,13 +31,16 @@ class EventController {
 	}
 
 	@GetMapping
-	PageResponse<EventResponse> listUpcoming() {
-		return events.listUpcoming(0, 20).map(EventResponse::from);
+	PageResponse<EventResponse> listUpcoming(@RequestParam(defaultValue = "0") @Min(0) int page,
+			@RequestParam(defaultValue = "20") @Min(1) @Max(100) int size) {
+		return events.listUpcoming(page, size).map(EventResponse::from);
 	}
 
 	@GetMapping("/search")
-	PageResponse<EventResponse> search(@Valid @ModelAttribute SearchRequest request) {
-		return events.search(request.criteria(), 0, 20).map(EventResponse::from);
+	PageResponse<EventResponse> search(@Valid @ModelAttribute SearchRequest request,
+			@RequestParam(defaultValue = "0") @Min(0) int page,
+			@RequestParam(defaultValue = "20") @Min(1) @Max(100) int size) {
+		return events.search(request.criteria(), page, size).map(EventResponse::from);
 	}
 
 	@PostMapping
