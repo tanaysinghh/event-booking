@@ -18,3 +18,9 @@ test('amounts are shown in rupees with Indian digit grouping', () => {
   expect(formatInr(123456789)).toBe('₹12,34,567.89')
   expect(formatInr(0)).toBe('₹0.00')
 })
+
+test('a price whose x100 is inexact in binary still becomes the right paise', () => {
+  expect(19.99 * 100).not.toBe(1999) // 1998.9999999999998: truncating would lose a paisa
+  expect(toPaise(19.99)).toBe(1999)
+  expect(formatInr(totalPaise(19.99, 3))).toBe('₹59.97')
+})
