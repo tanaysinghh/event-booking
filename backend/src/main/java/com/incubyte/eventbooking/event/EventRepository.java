@@ -5,6 +5,7 @@ import java.sql.SQLException;
 import java.time.Instant;
 import java.time.OffsetDateTime;
 import java.time.ZoneOffset;
+import java.util.List;
 
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.stereotype.Repository;
@@ -33,6 +34,27 @@ public class EventRepository {
 			.param("seats", seatsAvailable)
 			.param("now", utc(now))
 			.query(EventRepository::map)
+			.single();
+	}
+
+	/** Upcoming means it starts strictly after now; "now" comes from the application clock (D-08). */
+	public List<Event> findUpcoming(Instant now, int limit, long offset) {
+		return jdbc.sql("""
+				SELECT * FROM events
+				WHERE starts_at > :now
+				ORDER BY starts_at, id
+				LIMIT :limit OFFSET :offset""")
+			.param("now", utc(now))
+			.param("limit", limit)
+			.param("offset", offset)
+			.query(EventRepository::map)
+			.list();
+	}
+
+	public long countUpcoming(Instant now) {
+		return jdbc.sql("SELECT count(*) FROM events WHERE starts_at > :now")
+			.param("now", utc(now))
+			.query(Long.class)
 			.single();
 	}
 

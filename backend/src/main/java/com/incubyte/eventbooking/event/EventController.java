@@ -3,11 +3,13 @@ package com.incubyte.eventbooking.event;
 import java.net.URI;
 
 import org.springframework.http.ResponseEntity;
+import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
+import com.incubyte.eventbooking.common.PageResponse;
 import com.incubyte.eventbooking.event.dto.EventRequest;
 import com.incubyte.eventbooking.event.dto.EventResponse;
 
@@ -19,6 +21,11 @@ class EventController {
 
 	EventController(EventService events) {
 		this.events = events;
+	}
+
+	@GetMapping
+	PageResponse<EventResponse> listUpcoming() {
+		return events.listUpcoming(0, 20).map(EventResponse::from);
 	}
 
 	@PostMapping
