@@ -20,6 +20,9 @@ export function AppShell() {
           <NavLink to="/" end className={navClass}>
             Events
           </NavLink>
+          <NavLink to="/bookings" className={navClass}>
+            My bookings
+          </NavLink>
           {session?.user.role === 'ADMIN' && (
             <NavLink to="/admin/events/new" className={navClass}>
               New event

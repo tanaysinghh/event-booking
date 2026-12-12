@@ -4,6 +4,7 @@ import { RegisterPage } from './auth/RegisterPage'
 import { RequireAdmin } from './auth/RequireAdmin'
 import { RequireAuth } from './auth/RequireAuth'
 import { NewEventPage } from './admin/NewEventPage'
+import { MyBookingsPage } from './bookings/MyBookingsPage'
 import { AppShell } from './components/AppShell'
 import { EventsPage } from './events/EventsPage'
 
@@ -15,6 +16,7 @@ export default function App() {
       <Route element={<RequireAuth />}>
         <Route element={<AppShell />}>
           <Route path="/" element={<EventsPage />} />
+          <Route path="/bookings" element={<MyBookingsPage />} />
           <Route element={<RequireAdmin />}>
             <Route path="/admin/events/new" element={<NewEventPage />} />
           </Route>
