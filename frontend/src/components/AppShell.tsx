@@ -20,6 +20,11 @@ export function AppShell() {
           <NavLink to="/" end className={navClass}>
             Events
           </NavLink>
+          {session?.user.role === 'ADMIN' && (
+            <NavLink to="/admin/events/new" className={navClass}>
+              New event
+            </NavLink>
+          )}
           <span className="text-sm">
             <span className="sr-only">Signed in as </span>
             {session?.user.name}
