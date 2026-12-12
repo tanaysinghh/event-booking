@@ -33,6 +33,10 @@ public class BookingService {
 		Instant now = clock.instant();
 		Event event = events.findById(eventId)
 			.orElseThrow(() -> new ApiException(ErrorCode.EVENT_NOT_FOUND, "No event with id " + eventId + "."));
+		// Starting exactly now counts as started; the server clock decides, not the client's (B4, D-08).
+		if (!event.startsAt().isAfter(now)) {
+			throw new ApiException(ErrorCode.EVENT_ALREADY_STARTED, "This event has already started.");
+		}
 		if (tickets > event.seatsAvailable()) {
 			throw new ApiException(ErrorCode.INSUFFICIENT_SEATS,
 					"Only " + event.seatsAvailable() + " seats are available for this event.", "tickets");
