@@ -9,7 +9,7 @@ On 12 Dec 2026 every commit's trailer was corrected to `noreply@anthropic.com` i
 | Tool | Used for | Where the transcript comes from |
 |---|---|---|
 | **Claude Code** (Anthropic; model Claude Opus 5.5) | Planning, research, spec, plan, TDD implementation, debugging | Raw session files that Claude Code writes on the developer's machine: `%USERPROFILE%\.claude\projects\<project-folder-slug>\<session-id>.jsonl`, plus `<session-id>\subagents\*.jsonl` for subagents launched in that session (e.g. documentation fetches). |
-| Claude Code plugins and skills used inside those sessions | Agent Skills (`/spec`, `/plan`, `/build`, `/test`, `/review`), Karpathy guidelines; Neon and Vercel connectors (read-only documentation and region lookups) | They run inside the Claude Code session, so they appear in the same `.jsonl` files. They have no separate transcript. |
+| Claude Code plugins and skills used inside those sessions | Agent Skills (`/spec`, `/plan`, test-driven development, `/review`), Karpathy guidelines, ui-ux-pro-max, Impeccable, the Vercel plugin's Services skill; Neon and Vercel connectors (documentation and region lookups) | They run inside the Claude Code session, so they appear in the same `.jsonl` files. They have no separate transcript. |
 | **Claude on claude.ai** (chat) | Planning and writing the prompts given to Claude Code for each phase | The candidate exports this conversation from claude.ai and adds it here by hand (e.g. `prompts/claude-ai-planning-chat/`). |
 
 ## How the files get here
@@ -29,5 +29,5 @@ prompts/
 |---|---|---|---|
 | 1 Planning, 2 Backend, 3 Frontend | `f8a40809-09d0-4850-840d-1c3e8e01e71c` | Phases 2 and 3 arrived in the same session as Phase 1 (D-16). Environment, setup, research, SPEC.md, PLAN.md, the whole backend build, then the frontend. | By the developer, at the end |
 | Trailer rewrite | separate Claude Code session, 12 Dec 2026, about 20:30 IST (id known to the developer) | The one-time rewrite of co-author trailers to `noreply@anthropic.com` (D-18, commit `ff8def6`) | By the developer, at the end |
-| 4 Testing, docs, deploy | to be added | | By the developer, at the end |
+| 4 CI, deploy, docs | `f8a40809-09d0-4850-840d-1c3e8e01e71c` (the same session again) | CI, the Vercel and Neon deployment, the seed, the test report, the README and the final checks | By the developer, at the end |
 | claude.ai planning chat | (export) | Prompt planning for every phase | By the developer, at the end |

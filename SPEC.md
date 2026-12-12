@@ -133,7 +133,7 @@ A path id that is not a number returns 400 `VALIDATION_FAILED`. An unknown route
 - **X4** Money is exact decimal with 2 places, currency INR. No floating point is used anywhere in the API or the database.
 - **X5** Unexpected failures → 500 `INTERNAL_ERROR`, with no stack trace, SQL or class names in the body.
 - **X6** CORS allows only the origins in `FRONTEND_ORIGINS` (default `http://localhost:5173`).
-- **X7** The database URL and credentials, `JWT_SECRET` and the admin credentials come only from the environment. None are committed.
+- **X7** The database URL and credentials, `JWT_SECRET` and the admin credentials come only from the environment. None are committed, with one deliberate exception: the live demo's admin login (`demo-admin@example.com`) is published in the README so reviewers can try the admin screens. It guards only demo data and is used nowhere else (D-22).
 - **X8** The server listens on the port in `PORT`, default 8080.
 - **X9** A wrong HTTP method on a known path → 405 `METHOD_NOT_ALLOWED`. A request body with an unsupported content type → 415 `UNSUPPORTED_MEDIA_TYPE`. Neither becomes a 500.
 

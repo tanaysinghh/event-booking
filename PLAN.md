@@ -19,6 +19,17 @@ Deadline: **13 Dec 2026, 22:00 IST**. Budget: about 13 focused hours.
 - Nothing cut.
 - **Next (Phase 4):** README with screenshots and My AI Usage, the test report snapshot, the optional deploy.
 
+## Status (end of Phase 4, 13 Dec 2026)
+
+- **M5 done:**
+  - T5.1 Playwright: CI runs the walkthrough on a fresh database and fails on any skip;
+  - T5.2 test report: `docs/test-report/`;
+  - T5.3 README;
+  - T5.5 deploy: Vercel Services with a container API and Neon, live at https://event-booking-ashy-six.vercel.app (D-22).
+- **T5.4 transcripts:** left to the developer (D-16).
+- **CI:** GitHub Actions, with three parallel jobs: backend, frontend and end to end.
+- **Nothing cut.**
+
 ## Overview
 
 Build the API first, as thin vertical slices. The first milestone (M1) makes **register → log in → admin creates event → list → book** work end to end through HTTP against real PostgreSQL. Later milestones harden the rules and add the remaining endpoints. Then the SPA repeats the same walking skeleton first, before search, bookings, admin edit and polish. Delivery work (report, README, transcripts, optional deploy) comes last.
@@ -384,7 +395,7 @@ The same walking skeleton comes first (T4.1–T4.5), then the rest. Tests use Vi
 **T5.5 Deploy** (M) **[CUT]**. Covers D5.
 - Create a Neon project in `aws-ap-southeast-1` (Flyway runs on startup).
 - Deploy the API on Vercel Services with a container (timebox 45 min), falling back to Render free (D-13).
-- Deploy the SPA on Vercel with the SPA rewrite and `VITE_API_BASE_URL`.
+- Deploy the SPA on Vercel with the SPA rewrite. ~~and `VITE_API_BASE_URL`~~ (corrected: the client calls relative `/api` paths, D-13, D-22).
 - Done when: the live URL passes the smoke flow manually, and the link is in the README.
 
 **T5.6 Final traceability and submit** (XS).

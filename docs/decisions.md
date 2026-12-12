@@ -215,11 +215,11 @@ The project lives in `C:\Users\tanay\OneDrive\Desktop\...` and must not move.
 - **Categories:** `CONCERT`, `CONFERENCE`, `SPORTS`, `THEATRE`, `OTHER`. The brief's list is "e.g.", so `OTHER` avoids forcing a wrong label.
 - **Creating or moving an event into the past:** rejected (400). Such an event could never be booked.
 
-## D-13 Deployment (plan only; optional in the brief)
+## D-13 Deployment plan (Phase 1; what was built is in D-22)
 
 - **Frontend:** **Vercel**, using the Vite preset (build `npm run build`, output `dist`).
   - Needs a SPA rewrite (`/(.*)` → `/index.html`) so deep links like `/bookings` work.
-  - The API address comes from the build-time variable `VITE_API_BASE_URL`.
+  - ~~The API address comes from the build-time variable `VITE_API_BASE_URL`.~~ **Corrected in Phase 4:** the client calls relative `/api` paths and there is no `VITE_API_BASE_URL`. The Vite proxy (local) or the host's rewrite (live) sends `/api` to the API, so the browser always calls its own origin (D-20, D-22).
 - **API options:**
 
 | Option | Cost | Cold start / limits | Notes |
@@ -287,7 +287,7 @@ The candidate's review of the Phase 1 plan found these problems. Each is fixed i
   - Signature: each event card is a ticket stub. A date stub (big day, month, weekday) sits on one side of a perforated tear line with notched edges. Prices use tabular figures, and the quantity picker reads "Admit N".
   - Type: Righteous for display, Poppins for body, both self-hosted through Fontsource, so no runtime call to Google.
   - Icons: Phosphor (`@phosphor-icons/react`), the skill's default set, in one stroke weight.
-- **Impeccable context:** `PRODUCT.md` records product truth. Facts are marked *(inferred)* because the developer asked for decisions rather than an interview. The direction above is pinned, so Impeccable's concept roll is skipped, as its playbook allows for a pinned direction. `DESIGN.md` is generated from the built screens at the end, not invented up front.
+- **Impeccable context:** `PRODUCT.md` records product truth. Facts are marked *(inferred)* because the developer asked for decisions rather than an interview. The direction above is pinned, so Impeccable's concept roll is skipped, as its playbook allows for a pinned direction. A `DESIGN.md` was planned from the built screens at the end; **it was not generated**. The design is recorded here, in D-21 and in `PRODUCT.md`, and the screens themselves are in `docs/screenshots/`.
 
 ## D-21 Frontend audit, polish and walkthrough (Phase 3)
 
@@ -347,6 +347,43 @@ The candidate's review of the Phase 1 plan found these problems. Each is fixed i
   - A separate Claude Code session on 12 Dec 2026, around 20:30 IST, that rewrote the co-author trailers (D-18, commit `ff8def6`). Its session id is known to the developer.
   - The claude.ai chat used to plan the prompts for each phase.
 
+## D-22 Deployment, CI and the test report (Phase 4)
+
+### CI (GitHub Actions, `.github/workflows/ci.yml`)
+- **Three parallel jobs** on every push and pull request:
+  - **backend:** `./mvnw verify` on Ubuntu with Temurin 21;
+  - **frontend:** `npm ci`, tests with coverage, type check, build;
+  - **e2e:** PostgreSQL 17, the API jar and the Vite dev server started in the job, then the Playwright walkthrough.
+  Maven and npm are cached, and every job uploads its reports as artifacts.
+- **Secrets in CI:** the database password, `JWT_SECRET` and the admin password are generated with `openssl rand` at run time and masked with `::add-mask::` before use. No repository secret is needed.
+- **PostgreSQL** is started with `docker run` in a step rather than as a `services:` container. A service container starts before the steps run, so it could not use a password generated in a step.
+- **No silent skips:** the walkthrough skips itself locally when `ADMIN_EMAIL` or `ADMIN_PASSWORD` is missing, but throws when `CI` is set. The job also reads Playwright's JSON stats and fails if any test was skipped or none ran.
+- **Relative dates:** the walkthrough's event dates are 60 to 86 days from today instead of fixed 2027 dates, so it keeps working after they pass.
+
+### Deployment (Vercel Services + Neon)
+- **What was built:** the first choice from D-13 worked inside its timebox, so Render was not needed. It is one Vercel project with two services in `sin1` (Singapore), declared in `vercel.json`:
+  - `frontend`: the Vite build, with a service-scoped rewrite to `index.html` so deep links such as `/bookings` survive a reload;
+  - `backend`: the Spring Boot API as a container (`runtime: container`, `backend/Dockerfile`).
+  Top-level rewrites send `/api/(.*)` to the backend and everything else to the frontend. Vercel Services is **beta**.
+- **Container:** two stages (JDK build with the Maven wrapper, then JRE), a non-root user, `PORT=8080`. `-XX:TieredStopAtLevel=1` shortens JVM start, which matters because the container scales to zero.
+- **Database:** Neon, PostgreSQL 17, `aws-ap-southeast-1`, created with `neonctl`. It uses the **direct** (non-pooler) host with `sslmode=require`, written as a JDBC URL with a separate user and password. HikariCP is capped at 5 connections. Flyway migrates on start.
+- **Handling secrets:** `neonctl` output, the generated `JWT_SECRET`, the demo admin password and the seed user's password were written straight to gitignored files under `.local/`. From there they were piped through stdin into `vercel env add` (production; database values and the JWT secret as Sensitive). None was printed. Deploys are redeploys of Git-built deployments, never uploads of the working tree, which holds `.local/` and `backend/.env`.
+- **`FRONTEND_ORIGINS`:** set to the exact live origin. Behind Vercel's proxy, Spring sees a different host, so it treats the browser's `Origin` header on a POST as cross-origin. The first live check failed with 403 on register because the variable had been added after the running deployment was built. A redeploy fixed it. Consequence: a preview deployment's own URL would be refused on POST (inferred, not tested). Setting `server.forward-headers-strategy` so Spring trusts Vercel's forwarded host would remove the need for the exact origin; it is deferred because it changes request handling and would need its own tests.
+- **Demo admin (public, by design):** `demo-admin@example.com` with a password generated for this purpose, set before the first start (the bootstrap never resets an existing password). It is published in the README so reviewers can try the admin screens. This is the one deliberate exception to the no-secrets rule (CLAUDE.md rule 8, SPEC X7): it guards only demo data and is used nowhere else.
+- **Seed:** `scripts/seed-demo.mjs`, run through the public API with credentials from the environment, creates six events 45 to 120 days ahead. A separate seed user, whose password is not published, books one ticket on each key event, so the public admin cannot delete them (E12), and books every seat of one event so it shows as sold out. Re-running reuses existing events and bookings (checked twice locally).
+- **Live verification:** `frontend/e2e-live/live-check.spec.ts` (run with `playwright.live.config.ts` and `LIVE_URL`) covers:
+  - as a new user: register, log in, search, book, reload a deep link, cancel;
+  - as the demo admin: create, edit, add seats, delete, and a refused delete.
+  It cleans up its booking and event. It is kept out of `e2e/`, whose walkthrough needs an empty database and must never run against the live site.
+- **Response times** (from India, 13 Dec 2026): warm API call with a query, median about 255 ms; static page about 160 ms; cold start after 16 idle minutes: **9.4 s** for the first API response (9.2 s after the first deploy), then 0.5 s for a first login that woke Neon. The `X-Vercel-Id` header shows API requests served in `sin1`, entering at the Mumbai edge (`bom1`).
+- **Review (`/review` on the Phase 4 changes):** every push to `main` now keeps its own CI result (only superseded pull-request runs are cancelled); the preview-URL CORS limit is marked as inferred; the forwarded-header fix is deferred, as noted above. No secret was found in the changes, and a gitleaks scan of the history found none.
+
+### Test report (`docs/test-report/`)
+- **What is included:** the backend Surefire/Failsafe HTML report and JaCoCo HTML/CSV, the frontend V8 coverage HTML, and a Markdown summary.
+- **No HTML report for Vitest's test list:** that needs the `@vitest/ui` dependency. The summary lists the tests per file instead.
+- **Scrubbed:** absolute local paths in `coverage-summary.json` were made repository-relative, and JaCoCo's session page (which records the host name) was left out.
+- **Kept from `.gitignore`:** the root ignore rule `coverage/` was anchored to `/frontend/coverage/`, so the snapshot is not dropped.
+
 ---
 
 ### Sources checked
@@ -358,5 +395,6 @@ The candidate's review of the Phase 1 plan found these problems. Each is fixed i
 - Spring Boot Testcontainers support: https://docs.spring.io/spring-boot/reference/testing/testcontainers.html
 - Claude Code settings (`attribution`): https://code.claude.com/docs/en/settings
 - Neon regions (Neon connector `list_regions`), connection pooling: https://neon.com/docs/connect/connection-pooling, scale to zero: https://neon.com/docs/introduction/scale-to-zero
+- Vercel Services and the container runtime (Phase 4, via the Vercel connector's documentation search): https://vercel.com/docs/services, https://vercel.com/docs/functions/runtimes/container
 - Vercel Vite SPA rewrites: https://vercel.com/docs/frameworks/frontend/vite; container runtime: https://vercel.com/docs/functions/runtimes/container; Services: https://vercel.com/docs/services; limits: https://vercel.com/docs/functions/limitations
 - Render free tier: https://render.com/docs/free; Koyeb instances: https://www.koyeb.com/docs/reference/instances

@@ -22,6 +22,7 @@ Behaviour lives in `SPEC.md` (rule ids such as B7), work order in `PLAN.md`, rea
 7. **Tests are honest.** Unit tests are `*Test` (Surefire); integration tests are `*IT` (Failsafe). Never commit a red step that was not observed. A race test is run against the naive code until it fails, before the fix is written.
    *Why:* a fake red makes the TDD history worthless as evidence.
 8. **No secrets in the repo.** DB URLs, the JWT secret and the admin password come from environment variables. Only `.env.example` with placeholders is committed. Check `git diff --cached` before every commit.
+   **One deliberate exception:** the password of the live demo's admin, `demo-admin@example.com`, is published in the README so reviewers can try the admin screens. It guards only demo data, is used nowhere else, and was generated for this purpose (D-22). Every other credential of the live site (database, JWT secret, the seed user) stays out of the repo.
    *Why:* the repository will be public.
 9. **Decisions go in `docs/decisions.md`.** Record the options, the choice and the reason. If code needs to differ from `SPEC.md`, update the spec first.
    *Why:* the interview will ask why. The spec stays the source of truth.
