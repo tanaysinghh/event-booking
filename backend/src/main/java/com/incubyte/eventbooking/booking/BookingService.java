@@ -40,6 +40,10 @@ public class BookingService {
 				unitPrice.multiply(BigDecimal.valueOf(tickets)), now);
 	}
 
+	public Booking cancel(long userId, long bookingId) {
+		throw new UnsupportedOperationException("not implemented yet");
+	}
+
 	public List<Booking> bookingsOf(long userId) {
 		return bookings.findByUser(userId);
 	}

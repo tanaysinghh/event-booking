@@ -7,6 +7,7 @@ import java.time.Instant;
 import java.time.OffsetDateTime;
 import java.time.ZoneOffset;
 import java.util.List;
+import java.util.Optional;
 
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.stereotype.Repository;
@@ -38,6 +39,10 @@ public class BookingRepository {
 			.query(Long.class)
 			.single();
 		return new Booking(id, userId, event, tickets, unitPrice, totalPrice, BookingStatus.CONFIRMED, bookedAt, null);
+	}
+
+	public Optional<Booking> findById(long id) {
+		throw new UnsupportedOperationException("not implemented yet");
 	}
 
 	/** Includes cancelled bookings and bookings whose event was later deleted: they are the user's history (B8). */

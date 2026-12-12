@@ -91,6 +91,63 @@ class BookingServiceTest {
 			.isInstanceOfSatisfying(ApiException.class, e -> assertThat(e.code()).isEqualTo(ErrorCode.EVENT_NOT_FOUND));
 	}
 
+	@Test
+	void theOwnerCancelsAConfirmedBookingBeforeTheEventStarts() {
+		when(bookings.findById(3)).thenReturn(Optional.of(confirmed(3, 42, event(7, "100.00", 10))));
+
+		Booking cancelled = service.cancel(42, 3);
+
+		assertThat(cancelled.status()).isEqualTo(BookingStatus.CANCELLED);
+		assertThat(cancelled.cancelledAt()).isEqualTo(NOW);
+		verify(events).returnSeats(7, 2, NOW);
+	}
+
+	@Test
+	void someoneOtherThanTheOwnerCannotCancel() {
+		when(bookings.findById(3)).thenReturn(Optional.of(confirmed(3, 42, event(7, "100.00", 10))));
+
+		assertThatThrownBy(() -> service.cancel(99, 3))
+			.isInstanceOfSatisfying(ApiException.class,
+					e -> assertThat(e.code()).isEqualTo(ErrorCode.NOT_BOOKING_OWNER));
+		verify(events, never()).returnSeats(anyLong(), anyInt(), any());
+	}
+
+	@Test
+	void aCancelledBookingCannotBeCancelledAgain() {
+		Booking alreadyCancelled = new Booking(3, 42, event(7, "100.00", 10), 2, new BigDecimal("100.00"),
+				new BigDecimal("200.00"), BookingStatus.CANCELLED, NOW.minusSeconds(60), NOW.minusSeconds(30));
+		when(bookings.findById(3)).thenReturn(Optional.of(alreadyCancelled));
+
+		assertThatThrownBy(() -> service.cancel(42, 3))
+			.isInstanceOfSatisfying(ApiException.class,
+					e -> assertThat(e.code()).isEqualTo(ErrorCode.BOOKING_ALREADY_CANCELLED));
+		verify(events, never()).returnSeats(anyLong(), anyInt(), any());
+	}
+
+	@Test
+	void aBookingCannotBeCancelledOnceTheEventStarts() {
+		Event startingNow = new Event(7, "CODE-7", "Event", "Venue", Category.CONCERT, NOW, new BigDecimal("100.00"), 10);
+		when(bookings.findById(3)).thenReturn(Optional.of(confirmed(3, 42, startingNow)));
+
+		assertThatThrownBy(() -> service.cancel(42, 3))
+			.isInstanceOfSatisfying(ApiException.class,
+					e -> assertThat(e.code()).isEqualTo(ErrorCode.EVENT_ALREADY_STARTED));
+	}
+
+	@Test
+	void cancellingAnUnknownBookingIsRejectedAsNotFound() {
+		when(bookings.findById(3)).thenReturn(Optional.empty());
+
+		assertThatThrownBy(() -> service.cancel(42, 3))
+			.isInstanceOfSatisfying(ApiException.class,
+					e -> assertThat(e.code()).isEqualTo(ErrorCode.BOOKING_NOT_FOUND));
+	}
+
+	static Booking confirmed(long id, long userId, Event event) {
+		return new Booking(id, userId, event, 2, event.ticketPrice(), event.ticketPrice().multiply(BigDecimal.TWO),
+				BookingStatus.CONFIRMED, NOW.minusSeconds(60), null);
+	}
+
 	static Event event(long id, String price, int seats) {
 		return new Event(id, "CODE-" + id, "Event", "Venue", Category.CONCERT, NOW.plusSeconds(86_400),
 				new BigDecimal(price), seats);

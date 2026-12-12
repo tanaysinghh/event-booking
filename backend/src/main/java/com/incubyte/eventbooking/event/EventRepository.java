@@ -160,6 +160,10 @@ public class EventRepository {
 			.single();
 	}
 
+	public void returnSeats(long id, int seats, Instant now) {
+		throw new UnsupportedOperationException("not implemented yet");
+	}
+
 	public void softDelete(long id, Instant now) {
 		jdbc.sql("UPDATE events SET deleted_at = :now, updated_at = :now WHERE id = :id")
 			.param("now", utc(now))
