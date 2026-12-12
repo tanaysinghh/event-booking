@@ -67,7 +67,7 @@ public class EventRepository {
 	private record Filter(String where, Map<String, Object> params) {
 
 		static Filter of(SearchCriteria c, Instant now) {
-			List<String> conditions = new ArrayList<>(List.of("starts_at > :now"));
+			List<String> conditions = new ArrayList<>(List.of("deleted_at IS NULL", "starts_at > :now"));
 			Map<String, Object> params = new HashMap<>(Map.of("now", utc(now)));
 			if (c.name() != null) {
 				conditions.add("name ILIKE :name ESCAPE '\\'");
@@ -114,7 +114,7 @@ public class EventRepository {
 				UPDATE events
 				SET code = :code, name = :name, venue = :venue, category = :category, starts_at = :startsAt,
 				    ticket_price = :price, updated_at = :now
-				WHERE id = :id
+				WHERE id = :id AND deleted_at IS NULL
 				RETURNING *""")
 			.param("code", details.code())
 			.param("name", details.name())
@@ -133,7 +133,7 @@ public class EventRepository {
 	 * row, so they wait, and a check made under this lock stays true until commit (D-06).
 	 */
 	public Optional<Event> lockById(long id) {
-		return jdbc.sql("SELECT * FROM events WHERE id = :id FOR UPDATE")
+		return jdbc.sql("SELECT * FROM events WHERE id = :id AND deleted_at IS NULL FOR UPDATE")
 			.param("id", id)
 			.query(EventRepository::map)
 			.optional();
@@ -161,11 +161,15 @@ public class EventRepository {
 	}
 
 	public void softDelete(long id, Instant now) {
-		throw new UnsupportedOperationException("not implemented yet");
+		jdbc.sql("UPDATE events SET deleted_at = :now, updated_at = :now WHERE id = :id")
+			.param("now", utc(now))
+			.param("id", id)
+			.update();
 	}
 
+	/** Deleted events are invisible to every lookup, so they behave exactly like missing ones (E9). */
 	public Optional<Event> findById(long id) {
-		return jdbc.sql("SELECT * FROM events WHERE id = :id")
+		return jdbc.sql("SELECT * FROM events WHERE id = :id AND deleted_at IS NULL")
 			.param("id", id)
 			.query(EventRepository::map)
 			.optional();
@@ -180,7 +184,7 @@ public class EventRepository {
 		return jdbc.sql("""
 				UPDATE events
 				SET seats_available = seats_available - :tickets, updated_at = :now
-				WHERE id = :id AND seats_available >= :tickets AND starts_at > :now
+				WHERE id = :id AND deleted_at IS NULL AND seats_available >= :tickets AND starts_at > :now
 				RETURNING *""")
 			.param("tickets", tickets)
 			.param("now", utc(now))

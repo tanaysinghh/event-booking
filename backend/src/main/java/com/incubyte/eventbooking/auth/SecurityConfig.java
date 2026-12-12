@@ -22,6 +22,7 @@ class SecurityConfig {
 				.requestMatchers(HttpMethod.POST, "/api/auth/register", "/api/auth/login").permitAll()
 				.requestMatchers(HttpMethod.POST, "/api/events", "/api/events/*/add-seats").hasRole("ADMIN")
 				.requestMatchers(HttpMethod.PUT, "/api/events/*").hasRole("ADMIN")
+				.requestMatchers(HttpMethod.DELETE, "/api/events/*").hasRole("ADMIN")
 				.anyRequest().authenticated())
 			.oauth2ResourceServer(resourceServer -> resourceServer
 				.jwt(jwt -> jwt.jwtAuthenticationConverter(jwtAuthenticationConverter))

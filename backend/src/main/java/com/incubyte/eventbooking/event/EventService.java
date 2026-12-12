@@ -71,8 +71,18 @@ public class EventService {
 		return events.addSeats(id, seats, clock.instant());
 	}
 
+	/**
+	 * Refused while anyone holds a confirmed booking (E12). The row lock makes a racing booking wait, so it cannot
+	 * slip in between the check and the delete; once deleted, that booking finds no event and gets 404.
+	 */
+	@Transactional
 	public void delete(long id) {
-		throw new UnsupportedOperationException("not implemented yet");
+		events.lockById(id).orElseThrow(() -> notFound(id));
+		if (events.confirmedTickets(id) > 0) {
+			throw new ApiException(ErrorCode.EVENT_HAS_BOOKINGS,
+					"This event has confirmed bookings, so it cannot be deleted.");
+		}
+		events.softDelete(id, clock.instant());
 	}
 
 	public PageResponse<Event> search(SearchCriteria criteria, int page, int size) {
