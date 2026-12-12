@@ -128,16 +128,36 @@ public class EventRepository {
 			.optional();
 	}
 
+	/**
+	 * Reads the event and holds its row lock until the transaction ends. Bookings and cancellations update the same
+	 * row, so they wait, and a check made under this lock stays true until commit (D-06).
+	 */
 	public Optional<Event> lockById(long id) {
-		throw new UnsupportedOperationException("not implemented yet");
+		return jdbc.sql("SELECT * FROM events WHERE id = :id FOR UPDATE")
+			.param("id", id)
+			.query(EventRepository::map)
+			.optional();
 	}
 
+	/** Tickets held by confirmed bookings: seats that a cancellation would hand back. */
 	public long confirmedTickets(long eventId) {
-		throw new UnsupportedOperationException("not implemented yet");
+		return jdbc.sql("SELECT coalesce(sum(tickets), 0) FROM bookings WHERE event_id = :id AND status = 'CONFIRMED'")
+			.param("id", eventId)
+			.query(Long.class)
+			.single();
 	}
 
+	/** A relative update, so it adds to whatever concurrent bookings left rather than overwriting it. */
 	public Event addSeats(long id, int seats, Instant now) {
-		throw new UnsupportedOperationException("not implemented yet");
+		return jdbc.sql("""
+				UPDATE events SET seats_available = seats_available + :seats, updated_at = :now
+				WHERE id = :id
+				RETURNING *""")
+			.param("seats", seats)
+			.param("now", utc(now))
+			.param("id", id)
+			.query(EventRepository::map)
+			.single();
 	}
 
 	public Optional<Event> findById(long id) {

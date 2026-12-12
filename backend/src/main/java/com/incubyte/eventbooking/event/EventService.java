@@ -5,6 +5,7 @@ import java.time.Instant;
 
 import org.springframework.dao.DuplicateKeyException;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
 import com.incubyte.eventbooking.common.ApiException;
 import com.incubyte.eventbooking.common.ErrorCode;
@@ -12,6 +13,8 @@ import com.incubyte.eventbooking.common.PageResponse;
 
 @Service
 public class EventService {
+
+	static final int SEAT_CAP = 1_000_000;
 
 	private final EventRepository events;
 
@@ -53,8 +56,19 @@ public class EventService {
 		}
 	}
 
+	/**
+	 * Seats left plus seats held by confirmed bookings may not pass the cap, because a cancellation hands those back
+	 * and must never break the database CHECK (E13). The row lock keeps the sum stable until commit.
+	 */
+	@Transactional
 	public Event addSeats(long id, int seats) {
-		throw new UnsupportedOperationException("not implemented yet");
+		Event event = events.lockById(id).orElseThrow(() -> notFound(id));
+		long afterAdding = event.seatsAvailable() + events.confirmedTickets(id) + seats;
+		if (afterAdding > SEAT_CAP) {
+			throw new ApiException(ErrorCode.SEAT_LIMIT_EXCEEDED,
+					"An event can have at most " + SEAT_CAP + " seats, counting booked tickets.", "seats");
+		}
+		return events.addSeats(id, seats, clock.instant());
 	}
 
 	public PageResponse<Event> search(SearchCriteria criteria, int page, int size) {

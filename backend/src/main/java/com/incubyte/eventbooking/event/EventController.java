@@ -18,6 +18,7 @@ import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
 import com.incubyte.eventbooking.common.PageResponse;
+import com.incubyte.eventbooking.event.dto.AddSeatsRequest;
 import com.incubyte.eventbooking.event.dto.EventRequest;
 import com.incubyte.eventbooking.event.dto.EventResponse;
 import com.incubyte.eventbooking.event.dto.EventUpdateRequest;
@@ -49,6 +50,11 @@ class EventController {
 	@PutMapping("/{id}")
 	EventResponse update(@PathVariable long id, @Valid @RequestBody EventUpdateRequest request) {
 		return EventResponse.from(events.update(id, request.details()));
+	}
+
+	@PostMapping("/{id}/add-seats")
+	EventResponse addSeats(@PathVariable long id, @Valid @RequestBody AddSeatsRequest request) {
+		return EventResponse.from(events.addSeats(id, request.seats()));
 	}
 
 	@PostMapping
