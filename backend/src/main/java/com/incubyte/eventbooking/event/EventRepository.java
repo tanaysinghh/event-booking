@@ -160,8 +160,13 @@ public class EventRepository {
 			.single();
 	}
 
+	/** Relative, like every seat change, so it never overwrites what a concurrent booking did. */
 	public void returnSeats(long id, int seats, Instant now) {
-		throw new UnsupportedOperationException("not implemented yet");
+		jdbc.sql("UPDATE events SET seats_available = seats_available + :seats, updated_at = :now WHERE id = :id")
+			.param("seats", seats)
+			.param("now", utc(now))
+			.param("id", id)
+			.update();
 	}
 
 	public void softDelete(long id, Instant now) {

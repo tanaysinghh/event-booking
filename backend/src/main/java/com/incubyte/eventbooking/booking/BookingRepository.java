@@ -42,7 +42,17 @@ public class BookingRepository {
 	}
 
 	public Optional<Booking> findById(long id) {
-		throw new UnsupportedOperationException("not implemented yet");
+		return jdbc.sql(SELECT_WITH_EVENT + " WHERE b.id = :id")
+			.param("id", id)
+			.query(BookingRepository::map)
+			.optional();
+	}
+
+	public void markCancelled(long id, Instant now) {
+		jdbc.sql("UPDATE bookings SET status = 'CANCELLED', cancelled_at = :now WHERE id = :id")
+			.param("now", now.atOffset(ZoneOffset.UTC))
+			.param("id", id)
+			.update();
 	}
 
 	/** Includes cancelled bookings and bookings whose event was later deleted: they are the user's history (B8). */

@@ -37,6 +37,11 @@ class BookingController {
 		return bookings.bookingsOf(userId(jwt)).stream().map(BookingResponse::from).toList();
 	}
 
+	@PostMapping("/api/bookings/{bookingId}/cancel")
+	BookingResponse cancel(@PathVariable long bookingId, @AuthenticationPrincipal Jwt jwt) {
+		return BookingResponse.from(bookings.cancel(userId(jwt), bookingId));
+	}
+
 	// The token's subject is the user id (A7); the caller cannot book on someone else's behalf.
 	private static long userId(Jwt jwt) {
 		return Long.parseLong(jwt.getSubject());

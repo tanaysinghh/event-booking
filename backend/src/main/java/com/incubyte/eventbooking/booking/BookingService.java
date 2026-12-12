@@ -40,8 +40,25 @@ public class BookingService {
 				unitPrice.multiply(BigDecimal.valueOf(tickets)), now);
 	}
 
+	@Transactional
 	public Booking cancel(long userId, long bookingId) {
-		throw new UnsupportedOperationException("not implemented yet");
+		Instant now = clock.instant();
+		Booking booking = bookings.findById(bookingId)
+			.orElseThrow(() -> new ApiException(ErrorCode.BOOKING_NOT_FOUND, "No booking with id " + bookingId + "."));
+		// Only the person who booked may cancel, admins included (B10).
+		if (booking.userId() != userId) {
+			throw new ApiException(ErrorCode.NOT_BOOKING_OWNER, "Only the person who made this booking can cancel it.");
+		}
+		if (booking.status() == BookingStatus.CANCELLED) {
+			throw new ApiException(ErrorCode.BOOKING_ALREADY_CANCELLED, "This booking is already cancelled.");
+		}
+		if (!booking.event().startsAt().isAfter(now)) {
+			throw new ApiException(ErrorCode.EVENT_ALREADY_STARTED, "This event has already started.");
+		}
+		bookings.markCancelled(bookingId, now);
+		events.returnSeats(booking.event().id(), booking.tickets(), now);
+		return new Booking(booking.id(), booking.userId(), booking.event(), booking.tickets(), booking.unitPrice(),
+				booking.totalPrice(), BookingStatus.CANCELLED, booking.bookedAt(), now);
 	}
 
 	public List<Booking> bookingsOf(long userId) {
