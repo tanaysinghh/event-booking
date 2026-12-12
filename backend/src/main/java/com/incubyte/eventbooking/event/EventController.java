@@ -1,0 +1,30 @@
+package com.incubyte.eventbooking.event;
+
+import java.net.URI;
+
+import org.springframework.http.ResponseEntity;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RestController;
+
+import com.incubyte.eventbooking.event.dto.EventRequest;
+import com.incubyte.eventbooking.event.dto.EventResponse;
+
+@RestController
+@RequestMapping("/api/events")
+class EventController {
+
+	private final EventService events;
+
+	EventController(EventService events) {
+		this.events = events;
+	}
+
+	@PostMapping
+	ResponseEntity<EventResponse> create(@RequestBody EventRequest request) {
+		Event created = events.create(request.details(), request.seatsAvailable());
+		return ResponseEntity.created(URI.create("/api/events/" + created.id())).body(EventResponse.from(created));
+	}
+
+}
