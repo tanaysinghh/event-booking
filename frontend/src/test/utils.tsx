@@ -39,7 +39,7 @@ export const problem = (status: number, code: string, detail: string, errors?: {
 /** Stubs fetch; each call takes the next response, the last one repeats. */
 export function stubFetch(...responses: (Response | (() => Response | Promise<Response>))[]) {
   let call = 0
-  const mock = vi.fn(async () => {
+  const mock = vi.fn(async (_input: RequestInfo | URL, _init?: RequestInit) => {
     const next = responses[Math.min(call++, responses.length - 1)]
     return typeof next === 'function' ? next() : next.clone()
   })
