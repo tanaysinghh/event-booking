@@ -39,7 +39,16 @@ public class EventService {
 	}
 
 	public PageResponse<Event> search(SearchCriteria criteria, int page, int size) {
-		throw new UnsupportedOperationException("not implemented yet");
+		if (criteria.from() != null && criteria.to() != null && criteria.from().isAfter(criteria.to())) {
+			throw new ApiException(ErrorCode.VALIDATION_FAILED, "must not be after 'to'", "from");
+		}
+		if (criteria.minPrice() != null && criteria.maxPrice() != null
+				&& criteria.minPrice().compareTo(criteria.maxPrice()) > 0) {
+			throw new ApiException(ErrorCode.VALIDATION_FAILED, "must not be above 'maxPrice'", "minPrice");
+		}
+		Instant now = clock.instant();
+		return PageResponse.of(events.search(criteria, now, size, (long) page * size), page, size,
+				events.countSearch(criteria, now));
 	}
 
 	public PageResponse<Event> listUpcoming(int page, int size) {

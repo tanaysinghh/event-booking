@@ -5,7 +5,10 @@ import java.sql.SQLException;
 import java.time.Instant;
 import java.time.OffsetDateTime;
 import java.time.ZoneOffset;
+import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 
 import org.springframework.jdbc.core.simple.JdbcClient;
@@ -57,6 +60,72 @@ public class EventRepository {
 			.param("now", utc(now))
 			.query(Long.class)
 			.single();
+	}
+
+	public List<Event> search(SearchCriteria criteria, Instant now, int limit, long offset) {
+		Filter filter = Filter.of(criteria, now);
+		return jdbc.sql("SELECT * FROM events WHERE " + filter.where() + " ORDER BY starts_at, id LIMIT :limit OFFSET :offset")
+			.params(filter.params())
+			.param("limit", limit)
+			.param("offset", offset)
+			.query(EventRepository::map)
+			.list();
+	}
+
+	public long countSearch(SearchCriteria criteria, Instant now) {
+		Filter filter = Filter.of(criteria, now);
+		return jdbc.sql("SELECT count(*) FROM events WHERE " + filter.where())
+			.params(filter.params())
+			.query(Long.class)
+			.single();
+	}
+
+	/**
+	 * Builds the WHERE clause from fixed SQL fragments only; user input travels as bind parameters, never as SQL.
+	 * Absent filters are left out, so they match everything (E5).
+	 */
+	private record Filter(String where, Map<String, Object> params) {
+
+		static Filter of(SearchCriteria c, Instant now) {
+			List<String> conditions = new ArrayList<>(List.of("starts_at > :now"));
+			Map<String, Object> params = new HashMap<>(Map.of("now", utc(now)));
+			if (c.name() != null) {
+				conditions.add("name ILIKE :name ESCAPE '\\'");
+				params.put("name", contains(c.name()));
+			}
+			if (c.venue() != null) {
+				conditions.add("venue ILIKE :venue ESCAPE '\\'");
+				params.put("venue", contains(c.venue()));
+			}
+			if (c.category() != null) {
+				conditions.add("category = :category");
+				params.put("category", c.category().name());
+			}
+			if (c.from() != null) {
+				conditions.add("starts_at >= :from");
+				params.put("from", utc(c.from()));
+			}
+			if (c.to() != null) {
+				conditions.add("starts_at <= :to");
+				params.put("to", utc(c.to()));
+			}
+			if (c.minPrice() != null) {
+				conditions.add("ticket_price >= :minPrice");
+				params.put("minPrice", c.minPrice());
+			}
+			if (c.maxPrice() != null) {
+				conditions.add("ticket_price <= :maxPrice");
+				params.put("maxPrice", c.maxPrice());
+			}
+			return new Filter(String.join(" AND ", conditions), params);
+		}
+
+		/** A "contains" pattern in which the user's % and _ are literal characters, not wildcards. */
+		private static String contains(String text) {
+			String escaped = text.replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_");
+			return "%" + escaped + "%";
+		}
+
 	}
 
 	public Optional<Event> findById(long id) {

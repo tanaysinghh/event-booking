@@ -68,8 +68,8 @@ class EventSearchIT extends ApiIT {
 
 	@Test
 	void percentAndUnderscoreInTheNameAreMatchedLiterally() {
-		assertThat(codesFor("name=100%25")).containsExactly("PCT100");
-		assertThat(codesFor("name=1_0")).isEmpty();
+		assertThat(codesFor("name={name}", "100%")).containsExactly("PCT100");
+		assertThat(codesFor("name={name}", "1_0")).isEmpty();
 	}
 
 	@Test
@@ -92,9 +92,9 @@ class EventSearchIT extends ApiIT {
 			.expectBody().jsonPath("$.code").isEqualTo("VALIDATION_FAILED");
 	}
 
-	private List<String> codesFor(String query) {
+	private List<String> codesFor(String query, Object... uriVariables) {
 		@SuppressWarnings("unchecked")
-		Map<String, Object> page = http.get().uri("/api/events/search?" + query)
+		Map<String, Object> page = http.get().uri("/api/events/search?" + query, uriVariables)
 			.header(HttpHeaders.AUTHORIZATION, bearer(user))
 			.exchange()
 			.expectStatus().isOk()
