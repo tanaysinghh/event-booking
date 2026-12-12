@@ -1,5 +1,5 @@
 import { MagnifyingGlass } from '@phosphor-icons/react'
-import { useState, type FormEvent } from 'react'
+import { useId, useState, type FormEvent } from 'react'
 import type { SearchCriteria } from '../api/events'
 import { CATEGORIES } from '../api/types'
 import { Field } from '../components/Field'
@@ -38,6 +38,11 @@ type Props = { active: boolean; onSearch: (criteria: SearchCriteria) => void; on
 export function SearchPanel({ active, onSearch, onClear }: Props) {
   const [values, setValues] = useState<Values>(EMPTY)
   const [errors, setErrors] = useState<Partial<Record<keyof Values, string>>>({})
+  const [showMore, setShowMore] = useState(false)
+  const extraId = useId()
+  // Keep the extra filters open on a phone whenever one of them is in use or has an error.
+  const extraInUse = (['venue', 'category', 'from', 'to', 'minPrice', 'maxPrice'] as const).some((k) => values[k] || errors[k])
+  const extraOpen = showMore || extraInUse
   const set = (key: keyof Values) => (e: { target: { value: string } }) => setValues((v) => ({ ...v, [key]: e.target.value }))
 
   function submit(event: FormEvent) {
@@ -51,6 +56,7 @@ export function SearchPanel({ active, onSearch, onClear }: Props) {
     <form role="search" aria-label="Find events" onSubmit={submit} noValidate className="mb-8 rounded-2xl border-2 border-ink bg-card p-4 md:p-5">
       <div className="grid grid-cols-2 gap-3 md:grid-cols-4">
         <Field label="Name" value={values.name} onChange={set('name')} className="col-span-2" />
+        <div id={extraId} className={`${extraOpen ? 'grid' : 'hidden'} col-span-2 grid-cols-2 gap-3 md:contents`}>
         <Field label="Venue" value={values.venue} onChange={set('venue')} className="col-span-2 md:col-span-1" />
         <SelectField label="Category" value={values.category} onChange={set('category')} className="col-span-2 md:col-span-1">
           <option value="">Any</option>
@@ -64,8 +70,18 @@ export function SearchPanel({ active, onSearch, onClear }: Props) {
         <Field label="To" type="date" value={values.to} onChange={set('to')} error={errors.to} />
         <Field label="Min price (₹)" inputMode="decimal" value={values.minPrice} onChange={set('minPrice')} error={errors.minPrice} />
         <Field label="Max price (₹)" inputMode="decimal" value={values.maxPrice} onChange={set('maxPrice')} error={errors.maxPrice} />
+        </div>
       </div>
       <div className="mt-4 flex flex-wrap justify-end gap-2">
+        <button
+          type="button"
+          className="btn-secondary mr-auto md:hidden"
+          aria-expanded={extraOpen}
+          aria-controls={extraId}
+          onClick={() => setShowMore((open) => !open)}
+        >
+          More filters
+        </button>
         {active && (
           <button type="button" className="btn-secondary" onClick={() => { setValues(EMPTY); setErrors({}); onClear() }}>
             Clear filters

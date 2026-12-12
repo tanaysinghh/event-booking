@@ -10,7 +10,7 @@ export function AuthLayout({ title, children }: { title: string; children: React
           <p className="flex items-center gap-2 font-display text-xl">
             <Ticket size={28} weight="duotone" aria-hidden="true" /> Box Office
           </p>
-          <p className="max-w-xs text-sm text-ink-soft">
+          <p className="max-w-xs text-sm text-ink">
             Concerts, conferences, matches and plays. Book seats in seconds and keep every ticket in one place.
           </p>
         </div>

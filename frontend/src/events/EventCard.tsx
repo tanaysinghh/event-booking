@@ -4,7 +4,7 @@ import type { Event } from '../api/types'
 import { formatInr, toPaise } from '../lib/money'
 import { dateStub, formatDateTime } from '../lib/time'
 
-const seatsLabel = (seats: number) => (seats === 0 ? 'Sold out' : `${seats} ${seats === 1 ? 'seat' : 'seats'} left`)
+const seatsLabel = (seats: number) => `${seats} ${seats === 1 ? 'seat' : 'seats'} left`
 
 /** An event drawn as a ticket: date stub, tear line, details (D-19). */
 export function EventCard({ event, children, admin }: { event: Event; children?: ReactNode; admin?: ReactNode }) {
@@ -24,9 +24,9 @@ export function EventCard({ event, children, admin }: { event: Event; children?:
           </span>
           <code className="code-chip bg-paper-deep">{event.code}</code>
         </div>
-        <h3 id={titleId} className="font-display text-2xl leading-tight">
+        <h2 id={titleId} className="font-display text-2xl leading-tight">
           {event.name}
-        </h3>
+        </h2>
         <ul className="space-y-1 text-sm text-ink-soft">
           <li className="flex items-center gap-2">
             <MapPin size={18} aria-hidden="true" /> {event.venue}
@@ -38,9 +38,8 @@ export function EventCard({ event, children, admin }: { event: Event; children?:
         <div className="mt-auto flex flex-wrap items-end justify-between gap-3 border-t border-dashed border-line pt-3">
           <p>
             <span className="price block text-2xl font-semibold">{formatInr(toPaise(event.ticketPrice))}</span>
-            <span className={`text-sm font-medium ${event.seatsAvailable === 0 ? 'text-danger' : 'text-success'}`}>
-              {seatsLabel(event.seatsAvailable)}
-            </span>
+            {/* Sold out is said once, beside the disabled Book button. */}
+            {event.seatsAvailable > 0 && <span className="text-sm font-medium text-success">{seatsLabel(event.seatsAvailable)}</span>}
           </p>
           {children}
         </div>
