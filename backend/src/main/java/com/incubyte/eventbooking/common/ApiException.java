@@ -14,4 +14,9 @@ public class ApiException extends RuntimeException {
 		return code;
 	}
 
+	/** The request field this error is about, or null when it is not about one field. */
+	public String field() {
+		return null;
+	}
+
 }
