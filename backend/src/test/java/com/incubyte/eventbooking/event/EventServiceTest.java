@@ -4,6 +4,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyInt;
+import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 
@@ -11,6 +12,7 @@ import java.math.BigDecimal;
 import java.time.Clock;
 import java.time.Instant;
 import java.time.ZoneOffset;
+import java.util.Optional;
 
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -80,6 +82,38 @@ class EventServiceTest {
 		assertThatThrownBy(() -> service.search(criteria, 0, 20))
 			.isInstanceOfSatisfying(ApiException.class, e -> assertThat(e.field()).isEqualTo("minPrice"));
 		verifyNoInteractions(events);
+	}
+
+	@Test
+	void updatingAStartedEventIsAllowedWhenItsStartIsUnchanged() {
+		Instant startedAnHourAgo = NOW.minusSeconds(3600);
+		when(events.findById(7)).thenReturn(Optional.of(existing(7, startedAnHourAgo)));
+		when(events.update(eq(7L), any(), eq(NOW))).thenReturn(Optional.of(existing(7, startedAnHourAgo)));
+
+		assertThat(service.update(7, details("CODE", startedAnHourAgo))).isNotNull();
+	}
+
+	@Test
+	void changingTheStartToAnotherPastTimeIsRejected() {
+		when(events.findById(7)).thenReturn(Optional.of(existing(7, NOW.minusSeconds(3600))));
+
+		assertThatThrownBy(() -> service.update(7, details("CODE", NOW.minusSeconds(60))))
+			.isInstanceOfSatisfying(ApiException.class, e -> {
+				assertThat(e.code()).isEqualTo(ErrorCode.VALIDATION_FAILED);
+				assertThat(e.field()).isEqualTo("startsAt");
+			});
+	}
+
+	@Test
+	void updatingAnUnknownEventIsRejectedAsNotFound() {
+		when(events.findById(7)).thenReturn(Optional.empty());
+
+		assertThatThrownBy(() -> service.update(7, details("CODE", NOW.plusSeconds(60))))
+			.isInstanceOfSatisfying(ApiException.class, e -> assertThat(e.code()).isEqualTo(ErrorCode.EVENT_NOT_FOUND));
+	}
+
+	static Event existing(long id, Instant startsAt) {
+		return new Event(id, "CODE", "Name", "Venue", Category.CONCERT, startsAt, new BigDecimal("100.00"), 10);
 	}
 
 	static EventDetails details(String code, Instant startsAt) {

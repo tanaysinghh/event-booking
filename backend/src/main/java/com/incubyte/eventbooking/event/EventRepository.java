@@ -108,6 +108,10 @@ public class EventRepository {
 
 	}
 
+	public Optional<Event> update(long id, EventDetails details, Instant now) {
+		throw new UnsupportedOperationException("not implemented yet");
+	}
+
 	public Optional<Event> findById(long id) {
 		return jdbc.sql("SELECT * FROM events WHERE id = :id")
 			.param("id", id)
