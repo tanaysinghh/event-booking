@@ -279,6 +279,13 @@ The candidate's review of the Phase 1 plan found these problems. Each is fixed i
 - **Login timing:** an unknown email is checked against a placeholder BCrypt hash, so failed logins cost the same whatever the email (Phase 2 review).
 - **Cut list:** nothing was cut. Pagination (T3.2), CORS (T3.9) and the coverage gate (T3.10) were all built.
 
+## D-18 Co-author trailer address changed to noreply@anthropic.com
+
+- **Change:** in every AI-assisted commit after `3b30e47`, the message ends with `Co-authored-by: Claude <noreply@anthropic.com>` instead of `Co-authored-by: Claude <AI@users.noreply.github.com>`. The setting is `attribution.commit` in `.claude/settings.local.json`.
+- **Reason:** GitHub maps `AI@users.noreply.github.com` to the GitHub account whose username is `AI`, an unrelated user. Every AI-assisted commit was therefore credited to a stranger's profile. `noreply@anthropic.com` is the address Claude Code's own default trailer uses for Claude, so it attributes the work to the tool that did it.
+- **Brief:** the brief requires the AI to be added as a co-author after two blank lines. Its `AI Tool Name <AI@users.noreply.github.com>` is an example form, so the requirement is still met. The format (two blank lines, then the trailer as the last line) is unchanged.
+- **History is not rewritten:** the 57 commits up to and including `3b30e47` keep the old address. Rewriting them would need a force-push of a history that is assessed, which CLAUDE.md forbids.
+
 ## D-16 Phases 1 and 2 share one transcript
 
 - **Fact:** Phase 2 was started in the **same** Claude Code session as Phase 1 (`f8a40809`). At the start of Phase 2, that session's `.jsonl` was the only one in the project folder, and it was still being written.

@@ -380,7 +380,7 @@ The same walking skeleton comes first (T4.1–T4.5), then the rest. Tests use Vi
 
 **T5.6 Final traceability and submit** (XS).
 - Re-check the table below and confirm a green suite on a clean clone.
-- Confirm `git log` shows the trailer on every AI-assisted commit and that the repository is public.
+- Confirm `git log` shows the trailer on every AI-assisted commit and that the repository is public. Commits up to `3b30e47` end with `Co-authored-by: Claude <AI@users.noreply.github.com>`; every later commit ends with `Co-authored-by: Claude <noreply@anthropic.com>` (D-18).
 - Done when: the repository link is submitted before 22:00 IST.
 
 ### Checkpoint M5
