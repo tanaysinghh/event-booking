@@ -76,6 +76,19 @@ describe('booking tickets', () => {
     expect(JSON.parse(String(fetchMock.mock.calls[1][1]!.body))).toEqual({ tickets: 3 })
   })
 
+  test('booking the last seat confirms the booking and then shows the event as sold out', async () => {
+    stubFetch(json(200, page([event({ seatsAvailable: 1 })])), json(201, { id: 32, tickets: 1, status: 'CONFIRMED' }))
+    show()
+    const ticket = await card('Coldplay Live')
+
+    await userEvent.click(within(ticket).getByRole('button', { name: 'Book' }))
+    await userEvent.click(within(ticket).getByRole('button', { name: 'Confirm booking' }))
+
+    expect(await within(ticket).findByRole('status')).toHaveTextContent('Booked 1 ticket.')
+    expect(within(ticket).getByRole('button', { name: 'Book' })).toBeDisabled()
+    expect(within(ticket).getByRole('button', { name: 'Book' })).toHaveAccessibleDescription('Sold out')
+  })
+
   test('a refusal from the server is shown with its code', async () => {
     stubFetch(
       json(200, page([event({ seatsAvailable: 2 })])),
