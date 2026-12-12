@@ -1,0 +1,34 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="en"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>AdminBootstrap.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">event-booking</a> &gt; <a href="index.source.html" class="el_package">com.incubyte.eventbooking.auth</a> &gt; <span class="el_source">AdminBootstrap.java</span></div><h1>AdminBootstrap.java</h1><pre class="source lang-java linenums">package com.incubyte.eventbooking.auth;
+
+import java.time.Clock;
+import java.util.Locale;
+
+import org.springframework.security.crypto.password.PasswordEncoder;
+import org.springframework.stereotype.Component;
+
+@Component
+public class AdminBootstrap {
+
+	private final UserRepository users;
+
+	private final PasswordEncoder encoder;
+
+	private final Clock clock;
+
+<span class="fc" id="L18">	public AdminBootstrap(UserRepository users, PasswordEncoder encoder, Clock clock) {</span>
+<span class="fc" id="L19">		this.users = users;</span>
+<span class="fc" id="L20">		this.encoder = encoder;</span>
+<span class="fc" id="L21">		this.clock = clock;</span>
+<span class="fc" id="L22">	}</span>
+
+	public void ensureAdmin(String name, String email, String password) {
+<span class="pc bpc" id="L25" title="1 of 8 branches missed.">		if (email == null || email.isBlank() || password == null || password.isBlank()) {</span>
+<span class="fc" id="L26">			return;</span>
+		}
+<span class="fc" id="L28">		String normalized = email.trim().toLowerCase(Locale.ROOT);</span>
+		// Insert-if-absent in one statement: a check-then-insert fails when two instances start together.
+<span class="fc" id="L30">		users.insertIfEmailAbsent(name, normalized, encoder.encode(password), Role.ADMIN, clock.instant());</span>
+<span class="fc" id="L31">	}</span>
+
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.16.202610240946</span></div></body></html>

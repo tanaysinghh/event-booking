@@ -1,0 +1,48 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="en"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>MaxUtf8Bytes.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">event-booking</a> &gt; <a href="index.source.html" class="el_package">com.incubyte.eventbooking.common</a> &gt; <span class="el_source">MaxUtf8Bytes.java</span></div><h1>MaxUtf8Bytes.java</h1><pre class="source lang-java linenums">package com.incubyte.eventbooking.common;
+
+import static java.lang.annotation.ElementType.FIELD;
+import static java.lang.annotation.ElementType.PARAMETER;
+import static java.lang.annotation.ElementType.RECORD_COMPONENT;
+import static java.lang.annotation.RetentionPolicy.RUNTIME;
+
+import java.lang.annotation.Retention;
+import java.lang.annotation.Target;
+import java.nio.charset.StandardCharsets;
+
+import jakarta.validation.Constraint;
+import jakarta.validation.ConstraintValidator;
+import jakarta.validation.ConstraintValidatorContext;
+import jakarta.validation.Payload;
+
+/** Limits a string's UTF-8 length in bytes; BCrypt ignores everything past byte 72 (A4). */
+@Retention(RUNTIME)
+@Target({ FIELD, PARAMETER, RECORD_COMPONENT })
+@Constraint(validatedBy = MaxUtf8Bytes.Validator.class)
+public @interface MaxUtf8Bytes {
+
+	int value();
+
+	String message() default &quot;must be at most {value} bytes in UTF-8&quot;;
+
+	Class&lt;?&gt;[] groups() default {};
+
+	Class&lt;? extends Payload&gt;[] payload() default {};
+
+<span class="fc" id="L31">	class Validator implements ConstraintValidator&lt;MaxUtf8Bytes, String&gt; {</span>
+
+		private int max;
+
+		@Override
+		public void initialize(MaxUtf8Bytes annotation) {
+<span class="fc" id="L37">			this.max = annotation.value();</span>
+<span class="fc" id="L38">		}</span>
+
+		@Override
+		public boolean isValid(String value, ConstraintValidatorContext context) {
+<span class="fc bfc" id="L42" title="All 4 branches covered.">			return value == null || value.getBytes(StandardCharsets.UTF_8).length &lt;= max;</span>
+		}
+
+	}
+
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.16.202610240946</span></div></body></html>

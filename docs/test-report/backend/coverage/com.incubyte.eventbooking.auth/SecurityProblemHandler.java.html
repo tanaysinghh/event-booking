@@ -1,0 +1,59 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="en"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>SecurityProblemHandler.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">event-booking</a> &gt; <a href="index.source.html" class="el_package">com.incubyte.eventbooking.auth</a> &gt; <span class="el_source">SecurityProblemHandler.java</span></div><h1>SecurityProblemHandler.java</h1><pre class="source lang-java linenums">package com.incubyte.eventbooking.auth;
+
+import java.io.IOException;
+import java.net.URI;
+
+import jakarta.servlet.http.HttpServletRequest;
+import jakarta.servlet.http.HttpServletResponse;
+
+import org.springframework.http.HttpHeaders;
+import org.springframework.http.MediaType;
+import org.springframework.http.ProblemDetail;
+import org.springframework.security.access.AccessDeniedException;
+import org.springframework.security.core.AuthenticationException;
+import org.springframework.security.web.AuthenticationEntryPoint;
+import org.springframework.security.web.access.AccessDeniedHandler;
+import org.springframework.stereotype.Component;
+
+import com.incubyte.eventbooking.common.ErrorCode;
+
+import tools.jackson.databind.json.JsonMapper;
+
+/**
+ * Security failures happen in filters, before Spring MVC's exception handling, so they are rendered here
+ * in the same Problem Details shape as every other error (X1).
+ */
+@Component
+class SecurityProblemHandler implements AuthenticationEntryPoint, AccessDeniedHandler {
+
+	private final JsonMapper json;
+
+<span class="fc" id="L31">	SecurityProblemHandler(JsonMapper json) {</span>
+<span class="fc" id="L32">		this.json = json;</span>
+<span class="fc" id="L33">	}</span>
+
+	@Override
+	public void commence(HttpServletRequest request, HttpServletResponse response, AuthenticationException e)
+			throws IOException {
+<span class="fc" id="L38">		response.setHeader(HttpHeaders.WWW_AUTHENTICATE, &quot;Bearer&quot;);</span>
+<span class="fc" id="L39">		write(request, response, ErrorCode.UNAUTHENTICATED, &quot;A valid bearer token is required.&quot;);</span>
+<span class="fc" id="L40">	}</span>
+
+	@Override
+	public void handle(HttpServletRequest request, HttpServletResponse response, AccessDeniedException e)
+			throws IOException {
+<span class="fc" id="L45">		write(request, response, ErrorCode.FORBIDDEN, &quot;You are not allowed to do this.&quot;);</span>
+<span class="fc" id="L46">	}</span>
+
+	private void write(HttpServletRequest request, HttpServletResponse response, ErrorCode code, String detail)
+			throws IOException {
+<span class="fc" id="L50">		ProblemDetail problem = ProblemDetail.forStatusAndDetail(code.status(), detail);</span>
+<span class="fc" id="L51">		problem.setInstance(URI.create(request.getRequestURI()));</span>
+<span class="fc" id="L52">		problem.setProperty(&quot;code&quot;, code.name());</span>
+<span class="fc" id="L53">		response.setStatus(code.status().value());</span>
+<span class="fc" id="L54">		response.setContentType(MediaType.APPLICATION_PROBLEM_JSON_VALUE);</span>
+<span class="fc" id="L55">		json.writeValue(response.getOutputStream(), problem);</span>
+<span class="fc" id="L56">	}</span>
+
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.16.202610240946</span></div></body></html>

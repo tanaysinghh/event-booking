@@ -1,0 +1,216 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="en"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>EventRepository.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">event-booking</a> &gt; <a href="index.source.html" class="el_package">com.incubyte.eventbooking.event</a> &gt; <span class="el_source">EventRepository.java</span></div><h1>EventRepository.java</h1><pre class="source lang-java linenums">package com.incubyte.eventbooking.event;
+
+import java.sql.ResultSet;
+import java.sql.SQLException;
+import java.time.Instant;
+import java.time.OffsetDateTime;
+import java.time.ZoneOffset;
+import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.Optional;
+
+import org.springframework.jdbc.core.simple.JdbcClient;
+import org.springframework.stereotype.Repository;
+
+@Repository
+public class EventRepository {
+
+	private final JdbcClient jdbc;
+
+<span class="fc" id="L22">	public EventRepository(JdbcClient jdbc) {</span>
+<span class="fc" id="L23">		this.jdbc = jdbc;</span>
+<span class="fc" id="L24">	}</span>
+
+	public Event insert(EventDetails details, int seatsAvailable, Instant now) {
+<span class="fc" id="L27">		return jdbc.sql(&quot;&quot;&quot;</span>
+				INSERT INTO events (code, name, venue, category, starts_at, ticket_price, seats_available,
+				                    created_at, updated_at)
+				VALUES (:code, :name, :venue, :category, :startsAt, :price, :seats, :now, :now)
+				RETURNING *&quot;&quot;&quot;)
+<span class="fc" id="L32">			.param(&quot;code&quot;, details.code())</span>
+<span class="fc" id="L33">			.param(&quot;name&quot;, details.name())</span>
+<span class="fc" id="L34">			.param(&quot;venue&quot;, details.venue())</span>
+<span class="fc" id="L35">			.param(&quot;category&quot;, details.category().name())</span>
+<span class="fc" id="L36">			.param(&quot;startsAt&quot;, utc(details.startsAt()))</span>
+<span class="fc" id="L37">			.param(&quot;price&quot;, details.ticketPrice())</span>
+<span class="fc" id="L38">			.param(&quot;seats&quot;, seatsAvailable)</span>
+<span class="fc" id="L39">			.param(&quot;now&quot;, utc(now))</span>
+<span class="fc" id="L40">			.query(EventRepository::map)</span>
+<span class="fc" id="L41">			.single();</span>
+	}
+
+	/** Upcoming events matching the criteria; &quot;upcoming&quot; means starting strictly after now (D-08). */
+	public List&lt;Event&gt; search(SearchCriteria criteria, Instant now, int limit, long offset) {
+<span class="fc" id="L46">		Filter filter = Filter.of(criteria, now);</span>
+<span class="fc" id="L47">		return jdbc.sql(&quot;SELECT * FROM events WHERE &quot; + filter.where() + &quot; ORDER BY starts_at, id LIMIT :limit OFFSET :offset&quot;)</span>
+<span class="fc" id="L48">			.params(filter.params())</span>
+<span class="fc" id="L49">			.param(&quot;limit&quot;, limit)</span>
+<span class="fc" id="L50">			.param(&quot;offset&quot;, offset)</span>
+<span class="fc" id="L51">			.query(EventRepository::map)</span>
+<span class="fc" id="L52">			.list();</span>
+	}
+
+	public long countSearch(SearchCriteria criteria, Instant now) {
+<span class="fc" id="L56">		Filter filter = Filter.of(criteria, now);</span>
+<span class="fc" id="L57">		return jdbc.sql(&quot;SELECT count(*) FROM events WHERE &quot; + filter.where())</span>
+<span class="fc" id="L58">			.params(filter.params())</span>
+<span class="fc" id="L59">			.query(Long.class)</span>
+<span class="fc" id="L60">			.single();</span>
+	}
+
+	/**
+	 * Builds the WHERE clause from fixed SQL fragments only; user input travels as bind parameters, never as SQL.
+	 * Absent filters are left out, so they match everything (E5).
+	 */
+<span class="fc" id="L67">	private record Filter(String where, Map&lt;String, Object&gt; params) {</span>
+
+		static Filter of(SearchCriteria c, Instant now) {
+<span class="fc" id="L70">			List&lt;String&gt; conditions = new ArrayList&lt;&gt;(List.of(&quot;deleted_at IS NULL&quot;, &quot;starts_at &gt; :now&quot;));</span>
+<span class="fc" id="L71">			Map&lt;String, Object&gt; params = new HashMap&lt;&gt;(Map.of(&quot;now&quot;, utc(now)));</span>
+<span class="fc bfc" id="L72" title="All 2 branches covered.">			if (c.name() != null) {</span>
+<span class="fc" id="L73">				conditions.add(&quot;name ILIKE :name ESCAPE '\\'&quot;);</span>
+<span class="fc" id="L74">				params.put(&quot;name&quot;, contains(c.name()));</span>
+			}
+<span class="fc bfc" id="L76" title="All 2 branches covered.">			if (c.venue() != null) {</span>
+<span class="fc" id="L77">				conditions.add(&quot;venue ILIKE :venue ESCAPE '\\'&quot;);</span>
+<span class="fc" id="L78">				params.put(&quot;venue&quot;, contains(c.venue()));</span>
+			}
+<span class="fc bfc" id="L80" title="All 2 branches covered.">			if (c.category() != null) {</span>
+<span class="fc" id="L81">				conditions.add(&quot;category = :category&quot;);</span>
+<span class="fc" id="L82">				params.put(&quot;category&quot;, c.category().name());</span>
+			}
+<span class="fc bfc" id="L84" title="All 2 branches covered.">			if (c.from() != null) {</span>
+<span class="fc" id="L85">				conditions.add(&quot;starts_at &gt;= :from&quot;);</span>
+<span class="fc" id="L86">				params.put(&quot;from&quot;, utc(c.from()));</span>
+			}
+<span class="fc bfc" id="L88" title="All 2 branches covered.">			if (c.to() != null) {</span>
+<span class="fc" id="L89">				conditions.add(&quot;starts_at &lt;= :to&quot;);</span>
+<span class="fc" id="L90">				params.put(&quot;to&quot;, utc(c.to()));</span>
+			}
+<span class="fc bfc" id="L92" title="All 2 branches covered.">			if (c.minPrice() != null) {</span>
+<span class="fc" id="L93">				conditions.add(&quot;ticket_price &gt;= :minPrice&quot;);</span>
+<span class="fc" id="L94">				params.put(&quot;minPrice&quot;, c.minPrice());</span>
+			}
+<span class="fc bfc" id="L96" title="All 2 branches covered.">			if (c.maxPrice() != null) {</span>
+<span class="fc" id="L97">				conditions.add(&quot;ticket_price &lt;= :maxPrice&quot;);</span>
+<span class="fc" id="L98">				params.put(&quot;maxPrice&quot;, c.maxPrice());</span>
+			}
+<span class="fc" id="L100">			return new Filter(String.join(&quot; AND &quot;, conditions), params);</span>
+		}
+
+		/** A &quot;contains&quot; pattern in which the user's % and _ are literal characters, not wildcards. */
+		private static String contains(String text) {
+<span class="fc" id="L105">			String escaped = text.replace(&quot;\\&quot;, &quot;\\\\&quot;).replace(&quot;%&quot;, &quot;\\%&quot;).replace(&quot;_&quot;, &quot;\\_&quot;);</span>
+<span class="fc" id="L106">			return &quot;%&quot; + escaped + &quot;%&quot;;</span>
+		}
+
+	}
+
+	/** Writes the editable fields only; seats_available is deliberately absent so an edit never overwrites it. */
+	public Optional&lt;Event&gt; update(long id, EventDetails details, Instant now) {
+<span class="fc" id="L113">		return jdbc.sql(&quot;&quot;&quot;</span>
+				UPDATE events
+				SET code = :code, name = :name, venue = :venue, category = :category, starts_at = :startsAt,
+				    ticket_price = :price, updated_at = :now
+				WHERE id = :id AND deleted_at IS NULL
+				RETURNING *&quot;&quot;&quot;)
+<span class="fc" id="L119">			.param(&quot;code&quot;, details.code())</span>
+<span class="fc" id="L120">			.param(&quot;name&quot;, details.name())</span>
+<span class="fc" id="L121">			.param(&quot;venue&quot;, details.venue())</span>
+<span class="fc" id="L122">			.param(&quot;category&quot;, details.category().name())</span>
+<span class="fc" id="L123">			.param(&quot;startsAt&quot;, utc(details.startsAt()))</span>
+<span class="fc" id="L124">			.param(&quot;price&quot;, details.ticketPrice())</span>
+<span class="fc" id="L125">			.param(&quot;now&quot;, utc(now))</span>
+<span class="fc" id="L126">			.param(&quot;id&quot;, id)</span>
+<span class="fc" id="L127">			.query(EventRepository::map)</span>
+<span class="fc" id="L128">			.optional();</span>
+	}
+
+	/**
+	 * Reads the event and holds its row lock until the transaction ends. Bookings and cancellations update the same
+	 * row, so they wait, and a check made under this lock stays true until commit (D-06).
+	 */
+	public Optional&lt;Event&gt; lockById(long id) {
+<span class="fc" id="L136">		return jdbc.sql(&quot;SELECT * FROM events WHERE id = :id AND deleted_at IS NULL FOR UPDATE&quot;)</span>
+<span class="fc" id="L137">			.param(&quot;id&quot;, id)</span>
+<span class="fc" id="L138">			.query(EventRepository::map)</span>
+<span class="fc" id="L139">			.optional();</span>
+	}
+
+	/** Tickets held by confirmed bookings: seats that a cancellation would hand back. */
+	public long confirmedTickets(long eventId) {
+<span class="fc" id="L144">		return jdbc.sql(&quot;SELECT coalesce(sum(tickets), 0) FROM bookings WHERE event_id = :id AND status = 'CONFIRMED'&quot;)</span>
+<span class="fc" id="L145">			.param(&quot;id&quot;, eventId)</span>
+<span class="fc" id="L146">			.query(Long.class)</span>
+<span class="fc" id="L147">			.single();</span>
+	}
+
+	/** A relative update, so it adds to whatever concurrent bookings left rather than overwriting it. */
+	public Event addSeats(long id, int seats, Instant now) {
+<span class="fc" id="L152">		return jdbc.sql(&quot;&quot;&quot;</span>
+				UPDATE events SET seats_available = seats_available + :seats, updated_at = :now
+				WHERE id = :id
+				RETURNING *&quot;&quot;&quot;)
+<span class="fc" id="L156">			.param(&quot;seats&quot;, seats)</span>
+<span class="fc" id="L157">			.param(&quot;now&quot;, utc(now))</span>
+<span class="fc" id="L158">			.param(&quot;id&quot;, id)</span>
+<span class="fc" id="L159">			.query(EventRepository::map)</span>
+<span class="fc" id="L160">			.single();</span>
+	}
+
+	/** Relative, like every seat change, so it never overwrites what a concurrent booking did. */
+	public void returnSeats(long id, int seats, Instant now) {
+<span class="fc" id="L165">		jdbc.sql(&quot;UPDATE events SET seats_available = seats_available + :seats, updated_at = :now WHERE id = :id&quot;)</span>
+<span class="fc" id="L166">			.param(&quot;seats&quot;, seats)</span>
+<span class="fc" id="L167">			.param(&quot;now&quot;, utc(now))</span>
+<span class="fc" id="L168">			.param(&quot;id&quot;, id)</span>
+<span class="fc" id="L169">			.update();</span>
+<span class="fc" id="L170">	}</span>
+
+	public void softDelete(long id, Instant now) {
+<span class="fc" id="L173">		jdbc.sql(&quot;UPDATE events SET deleted_at = :now, updated_at = :now WHERE id = :id&quot;)</span>
+<span class="fc" id="L174">			.param(&quot;now&quot;, utc(now))</span>
+<span class="fc" id="L175">			.param(&quot;id&quot;, id)</span>
+<span class="fc" id="L176">			.update();</span>
+<span class="fc" id="L177">	}</span>
+
+	/** Deleted events are invisible to every lookup, so they behave exactly like missing ones (E9). */
+	public Optional&lt;Event&gt; findById(long id) {
+<span class="fc" id="L181">		return jdbc.sql(&quot;SELECT * FROM events WHERE id = :id AND deleted_at IS NULL&quot;)</span>
+<span class="fc" id="L182">			.param(&quot;id&quot;, id)</span>
+<span class="fc" id="L183">			.query(EventRepository::map)</span>
+<span class="fc" id="L184">			.optional();</span>
+	}
+
+	/**
+	 * Takes the seats only if they are still there and the event has not started, in one statement (D-06).
+	 * PostgreSQL locks the row and, for a waiting transaction, re-checks the WHERE clause against the newly committed
+	 * row, so two requests can never both take the last seat. Empty means nothing changed.
+	 */
+	public Optional&lt;Event&gt; reserveSeats(long id, int tickets, Instant now) {
+<span class="fc" id="L193">		return jdbc.sql(&quot;&quot;&quot;</span>
+				UPDATE events
+				SET seats_available = seats_available - :tickets, updated_at = :now
+				WHERE id = :id AND deleted_at IS NULL AND seats_available &gt;= :tickets AND starts_at &gt; :now
+				RETURNING *&quot;&quot;&quot;)
+<span class="fc" id="L198">			.param(&quot;tickets&quot;, tickets)</span>
+<span class="fc" id="L199">			.param(&quot;now&quot;, utc(now))</span>
+<span class="fc" id="L200">			.param(&quot;id&quot;, id)</span>
+<span class="fc" id="L201">			.query(EventRepository::map)</span>
+<span class="fc" id="L202">			.optional();</span>
+	}
+
+	static OffsetDateTime utc(Instant instant) {
+<span class="fc" id="L206">		return instant.atOffset(ZoneOffset.UTC);</span>
+	}
+
+	static Event map(ResultSet rs, int row) throws SQLException {
+<span class="fc" id="L210">		return new Event(rs.getLong(&quot;id&quot;), rs.getString(&quot;code&quot;), rs.getString(&quot;name&quot;), rs.getString(&quot;venue&quot;),</span>
+<span class="fc" id="L211">				Category.valueOf(rs.getString(&quot;category&quot;)), rs.getObject(&quot;starts_at&quot;, OffsetDateTime.class).toInstant(),</span>
+<span class="fc" id="L212">				rs.getBigDecimal(&quot;ticket_price&quot;), rs.getInt(&quot;seats_available&quot;));</span>
+	}
+
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.16.202610240946</span></div></body></html>

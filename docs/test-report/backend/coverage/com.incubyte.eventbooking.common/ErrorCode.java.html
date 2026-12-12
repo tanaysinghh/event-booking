@@ -1,0 +1,41 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="en"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>ErrorCode.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">event-booking</a> &gt; <a href="index.source.html" class="el_package">com.incubyte.eventbooking.common</a> &gt; <span class="el_source">ErrorCode.java</span></div><h1>ErrorCode.java</h1><pre class="source lang-java linenums">package com.incubyte.eventbooking.common;
+
+import org.springframework.http.HttpStatus;
+
+/** Stable, machine-readable error codes (SPEC §5). A code never changes once published. */
+<span class="fc" id="L6">public enum ErrorCode {</span>
+
+<span class="fc" id="L8">	VALIDATION_FAILED(HttpStatus.BAD_REQUEST),</span>
+<span class="fc" id="L9">	MALFORMED_REQUEST(HttpStatus.BAD_REQUEST),</span>
+	/** Any other client error Spring MVC reports (e.g. a missing required header). */
+<span class="fc" id="L11">	BAD_REQUEST(HttpStatus.BAD_REQUEST),</span>
+<span class="fc" id="L12">	UNAUTHENTICATED(HttpStatus.UNAUTHORIZED),</span>
+<span class="fc" id="L13">	INVALID_CREDENTIALS(HttpStatus.UNAUTHORIZED),</span>
+<span class="fc" id="L14">	EMAIL_ALREADY_REGISTERED(HttpStatus.CONFLICT),</span>
+<span class="fc" id="L15">	FORBIDDEN(HttpStatus.FORBIDDEN),</span>
+<span class="fc" id="L16">	NOT_BOOKING_OWNER(HttpStatus.FORBIDDEN),</span>
+<span class="fc" id="L17">	EVENT_NOT_FOUND(HttpStatus.NOT_FOUND),</span>
+<span class="fc" id="L18">	BOOKING_NOT_FOUND(HttpStatus.NOT_FOUND),</span>
+<span class="fc" id="L19">	EVENT_CODE_TAKEN(HttpStatus.CONFLICT),</span>
+<span class="fc" id="L20">	INSUFFICIENT_SEATS(HttpStatus.CONFLICT),</span>
+<span class="fc" id="L21">	EVENT_ALREADY_STARTED(HttpStatus.CONFLICT),</span>
+<span class="fc" id="L22">	SEAT_LIMIT_EXCEEDED(HttpStatus.CONFLICT),</span>
+<span class="fc" id="L23">	EVENT_HAS_BOOKINGS(HttpStatus.CONFLICT),</span>
+<span class="fc" id="L24">	BOOKING_ALREADY_CANCELLED(HttpStatus.CONFLICT),</span>
+<span class="fc" id="L25">	NOT_FOUND(HttpStatus.NOT_FOUND),</span>
+<span class="fc" id="L26">	METHOD_NOT_ALLOWED(HttpStatus.METHOD_NOT_ALLOWED),</span>
+<span class="fc" id="L27">	UNSUPPORTED_MEDIA_TYPE(HttpStatus.UNSUPPORTED_MEDIA_TYPE),</span>
+<span class="fc" id="L28">	INTERNAL_ERROR(HttpStatus.INTERNAL_SERVER_ERROR);</span>
+
+	private final HttpStatus status;
+
+<span class="fc" id="L32">	ErrorCode(HttpStatus status) {</span>
+<span class="fc" id="L33">		this.status = status;</span>
+<span class="fc" id="L34">	}</span>
+
+	public HttpStatus status() {
+<span class="fc" id="L37">		return status;</span>
+	}
+
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.16.202610240946</span></div></body></html>

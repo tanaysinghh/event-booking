@@ -1,0 +1,41 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="en"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>EventUpdateRequest.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">event-booking</a> &gt; <a href="index.source.html" class="el_package">com.incubyte.eventbooking.event.dto</a> &gt; <span class="el_source">EventUpdateRequest.java</span></div><h1>EventUpdateRequest.java</h1><pre class="source lang-java linenums">package com.incubyte.eventbooking.event.dto;
+
+import java.math.BigDecimal;
+import java.time.OffsetDateTime;
+import java.util.Locale;
+
+import jakarta.validation.constraints.DecimalMax;
+import jakarta.validation.constraints.DecimalMin;
+import jakarta.validation.constraints.Digits;
+import jakarta.validation.constraints.NotBlank;
+import jakarta.validation.constraints.NotNull;
+import jakarta.validation.constraints.Pattern;
+import jakarta.validation.constraints.Size;
+
+import com.incubyte.eventbooking.event.Category;
+import com.incubyte.eventbooking.event.EventDetails;
+
+/**
+ * PUT body: the same rules as create (E2) but no seats field. Seats change only through add-seats, bookings and
+ * cancellations, which are relative updates, so an edit can never overwrite a concurrent booking (E7, D-12).
+ */
+public record EventUpdateRequest(
+		@NotNull @Pattern(regexp = &quot;[A-Z0-9-]{3,20}&quot;, message = &quot;must be 3-20 characters of A-Z, 0-9 and -&quot;) String code,
+		@NotBlank @Size(max = 120) String name,
+		@NotBlank @Size(max = 120) String venue,
+		@NotNull @Pattern(regexp = &quot;(?i)CONCERT|CONFERENCE|SPORTS|THEATRE|OTHER&quot;,
+				message = &quot;must be one of CONCERT, CONFERENCE, SPORTS, THEATRE, OTHER&quot;) String category,
+		@NotNull OffsetDateTime startsAt,
+		@NotNull @DecimalMin(&quot;0&quot;) @DecimalMax(&quot;1000000&quot;) @Digits(integer = 7, fraction = 2) BigDecimal ticketPrice) {
+
+<span class="fc" id="L31">	public EventUpdateRequest {</span>
+<span class="pc bpc" id="L32" title="1 of 2 branches missed.">		code = code == null ? null : code.trim().toUpperCase(Locale.ROOT);</span>
+<span class="fc" id="L33">	}</span>
+
+	public EventDetails details() {
+<span class="fc" id="L36">		return new EventDetails(code, name, venue, Category.valueOf(category.toUpperCase(Locale.ROOT)),</span>
+<span class="fc" id="L37">				startsAt.toInstant(), ticketPrice);</span>
+	}
+
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.16.202610240946</span></div></body></html>

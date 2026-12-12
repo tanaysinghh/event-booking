@@ -1,0 +1,115 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="en"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>EventService.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">event-booking</a> &gt; <a href="index.source.html" class="el_package">com.incubyte.eventbooking.event</a> &gt; <span class="el_source">EventService.java</span></div><h1>EventService.java</h1><pre class="source lang-java linenums">package com.incubyte.eventbooking.event;
+
+import java.time.Clock;
+import java.time.Instant;
+
+import org.springframework.dao.DuplicateKeyException;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+
+import com.incubyte.eventbooking.common.ApiException;
+import com.incubyte.eventbooking.common.ErrorCode;
+import com.incubyte.eventbooking.common.PageResponse;
+
+@Service
+public class EventService {
+
+	static final int SEAT_CAP = 1_000_000;
+
+	private final EventRepository events;
+
+	private final Clock clock;
+
+<span class="fc" id="L23">	public EventService(EventRepository events, Clock clock) {</span>
+<span class="fc" id="L24">		this.events = events;</span>
+<span class="fc" id="L25">		this.clock = clock;</span>
+<span class="fc" id="L26">	}</span>
+
+	public Event create(EventDetails details, int seatsAvailable) {
+<span class="fc" id="L29">		Instant now = clock.instant();</span>
+		// Checked here, not with @Future, so the application clock decides &quot;now&quot; (D-08).
+<span class="fc bfc" id="L31" title="All 2 branches covered.">		if (!details.startsAt().isAfter(now)) {</span>
+<span class="fc" id="L32">			throw new ApiException(ErrorCode.VALIDATION_FAILED, &quot;must be in the future&quot;, &quot;startsAt&quot;);</span>
+		}
+		try {
+<span class="fc" id="L35">			return events.insert(details, seatsAvailable, now);</span>
+		}
+<span class="fc" id="L37">		catch (DuplicateKeyException e) {</span>
+			// The unique index decides, so two admins racing for one code cannot both succeed (E3).
+<span class="fc" id="L39">			throw codeTaken(details.code());</span>
+		}
+	}
+
+	public Event update(long id, EventDetails details) {
+<span class="fc" id="L44">		Instant now = clock.instant();</span>
+<span class="fc" id="L45">		Event current = events.findById(id).orElseThrow(() -&gt; notFound(id));</span>
+		// An unchanged start is fine even after the event began, so typos stay fixable; a new start must be ahead (E7).
+<span class="fc bfc" id="L47" title="All 2 branches covered.">		boolean startChanged = !details.startsAt().equals(current.startsAt());</span>
+<span class="fc bfc" id="L48" title="All 4 branches covered.">		if (startChanged &amp;&amp; !details.startsAt().isAfter(now)) {</span>
+<span class="fc" id="L49">			throw new ApiException(ErrorCode.VALIDATION_FAILED, &quot;must be in the future&quot;, &quot;startsAt&quot;);</span>
+		}
+		try {
+<span class="pc" id="L52">			return events.update(id, details, now).orElseThrow(() -&gt; notFound(id));</span>
+		}
+<span class="fc" id="L54">		catch (DuplicateKeyException e) {</span>
+<span class="fc" id="L55">			throw codeTaken(details.code());</span>
+		}
+	}
+
+	/**
+	 * Seats left plus seats held by confirmed bookings may not pass the cap, because a cancellation hands those back
+	 * and must never break the database CHECK (E13). The row lock keeps the sum stable until commit.
+	 */
+	@Transactional
+	public Event addSeats(long id, int seats) {
+<span class="fc" id="L65">		Event event = events.lockById(id).orElseThrow(() -&gt; notFound(id));</span>
+<span class="fc" id="L66">		long afterAdding = event.seatsAvailable() + events.confirmedTickets(id) + seats;</span>
+<span class="fc bfc" id="L67" title="All 2 branches covered.">		if (afterAdding &gt; SEAT_CAP) {</span>
+<span class="fc" id="L68">			throw new ApiException(ErrorCode.SEAT_LIMIT_EXCEEDED,</span>
+					&quot;An event can have at most &quot; + SEAT_CAP + &quot; seats, counting booked tickets.&quot;, &quot;seats&quot;);
+		}
+<span class="fc" id="L71">		return events.addSeats(id, seats, clock.instant());</span>
+	}
+
+	/**
+	 * Refused while anyone holds a confirmed booking (E12). The row lock makes a racing booking wait, so it cannot
+	 * slip in between the check and the delete; once deleted, that booking finds no event and gets 404.
+	 */
+	@Transactional
+	public void delete(long id) {
+<span class="fc" id="L80">		events.lockById(id).orElseThrow(() -&gt; notFound(id));</span>
+<span class="fc bfc" id="L81" title="All 2 branches covered.">		if (events.confirmedTickets(id) &gt; 0) {</span>
+<span class="fc" id="L82">			throw new ApiException(ErrorCode.EVENT_HAS_BOOKINGS,</span>
+					&quot;This event has confirmed bookings, so it cannot be deleted.&quot;);
+		}
+<span class="fc" id="L85">		events.softDelete(id, clock.instant());</span>
+<span class="fc" id="L86">	}</span>
+
+	public PageResponse&lt;Event&gt; search(SearchCriteria criteria, int page, int size) {
+<span class="pc bpc" id="L89" title="1 of 6 branches missed.">		if (criteria.from() != null &amp;&amp; criteria.to() != null &amp;&amp; criteria.from().isAfter(criteria.to())) {</span>
+<span class="fc" id="L90">			throw new ApiException(ErrorCode.VALIDATION_FAILED, &quot;must not be after 'to'&quot;, &quot;from&quot;);</span>
+		}
+<span class="pc bpc" id="L92" title="1 of 4 branches missed.">		if (criteria.minPrice() != null &amp;&amp; criteria.maxPrice() != null</span>
+<span class="fc bfc" id="L93" title="All 2 branches covered.">				&amp;&amp; criteria.minPrice().compareTo(criteria.maxPrice()) &gt; 0) {</span>
+<span class="fc" id="L94">			throw new ApiException(ErrorCode.VALIDATION_FAILED, &quot;must not be above 'maxPrice'&quot;, &quot;minPrice&quot;);</span>
+		}
+<span class="fc" id="L96">		Instant now = clock.instant();</span>
+<span class="fc" id="L97">		return PageResponse.of(events.search(criteria, now, size, (long) page * size), page, size,</span>
+<span class="fc" id="L98">				events.countSearch(criteria, now));</span>
+	}
+
+	/** The plain list is a search with no filters, so both always agree on what &quot;upcoming&quot; means. */
+	public PageResponse&lt;Event&gt; listUpcoming(int page, int size) {
+<span class="fc" id="L103">		return search(SearchCriteria.NONE, page, size);</span>
+	}
+
+	private static ApiException notFound(long id) {
+<span class="fc" id="L107">		return new ApiException(ErrorCode.EVENT_NOT_FOUND, &quot;No event with id &quot; + id + &quot;.&quot;);</span>
+	}
+
+	private static ApiException codeTaken(String code) {
+<span class="fc" id="L111">		return new ApiException(ErrorCode.EVENT_CODE_TAKEN, &quot;Another event already uses code &quot; + code + &quot;.&quot;, &quot;code&quot;);</span>
+	}
+
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.16.202610240946</span></div></body></html>
