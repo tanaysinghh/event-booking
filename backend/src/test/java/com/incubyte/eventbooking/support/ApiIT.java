@@ -29,7 +29,7 @@ import com.incubyte.eventbooking.auth.UserRepository;
  */
 @SpringBootTest(webEnvironment = WebEnvironment.RANDOM_PORT)
 @AutoConfigureRestTestClient
-@Import({ TestcontainersConfiguration.class, TestClockConfiguration.class })
+@Import({ TestcontainersConfiguration.class, TestClockConfiguration.class, FailingTestController.class })
 public abstract class ApiIT {
 
 	@Autowired
