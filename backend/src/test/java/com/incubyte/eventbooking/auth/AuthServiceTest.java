@@ -17,6 +17,7 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
+import org.springframework.dao.DuplicateKeyException;
 import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
 import org.springframework.security.crypto.password.PasswordEncoder;
 
@@ -56,6 +57,26 @@ class AuthServiceTest {
 		assertThat(result.user().passwordHash()).isNotEqualTo("s3cret-pass");
 		assertThat(encoder.matches("s3cret-pass", result.user().passwordHash())).isTrue();
 		assertThat(result.token().value()).isEqualTo("signed.jwt");
+	}
+
+	@Test
+	void registerStoresTheEmailTrimmedAndLowerCased() {
+		when(users.insert(eq("Asha"), eq("asha@example.com"), anyString(), eq(Role.USER), eq(NOW)))
+			.thenAnswer(call -> new User(1, "Asha", "asha@example.com", call.getArgument(2), Role.USER, NOW));
+
+		AuthResult result = service.register("Asha", "  Asha@Example.COM ", "s3cret-pass");
+
+		assertThat(result.user().email()).isEqualTo("asha@example.com");
+	}
+
+	@Test
+	void registeringAnEmailThatIsAlreadyTakenIsRejected() {
+		when(users.insert(anyString(), anyString(), anyString(), any(), any()))
+			.thenThrow(new DuplicateKeyException("duplicate key value violates unique constraint \"users_email_uk\""));
+
+		assertThatThrownBy(() -> service.register("Asha", "asha@example.com", "s3cret-pass"))
+			.isInstanceOfSatisfying(ApiException.class,
+					e -> assertThat(e.code()).isEqualTo(ErrorCode.EMAIL_ALREADY_REGISTERED));
 	}
 
 	@Test
