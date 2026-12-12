@@ -380,7 +380,7 @@ The same walking skeleton comes first (T4.1–T4.5), then the rest. Tests use Vi
 
 **T5.6 Final traceability and submit** (XS).
 - Re-check the table below and confirm a green suite on a clean clone.
-- Confirm `git log` shows the trailer on every AI-assisted commit and that the repository is public. Commits up to `3b30e47` end with `Co-authored-by: Claude <AI@users.noreply.github.com>`; every later commit ends with `Co-authored-by: Claude <noreply@anthropic.com>` (D-18).
+- Confirm `git log` shows the trailer on every AI-assisted commit and that the repository is public. Every commit ends with `Co-authored-by: Claude <noreply@anthropic.com>`. The earlier `AI@users.noreply.github.com` trailers were corrected in one history rewrite on 12 Dec 2026, because GitHub credited that address to an unrelated user named `AI` (D-18).
 - Done when: the repository link is submitted before 22:00 IST.
 
 ### Checkpoint M5

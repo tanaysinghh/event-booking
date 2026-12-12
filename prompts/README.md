@@ -1,6 +1,8 @@
 # AI chat history
 
-The brief asks for every AI session used on this assessment, exactly as the tool saved it. The files in this folder are not summarised, reformatted or edited. The only changes allowed are redactions of credentials and secrets, personal email addresses, and local paths that reveal the Windows user name. Each redaction replaces the text with `[REDACTED]` and leaves the JSON valid. The `noreply` addresses in commit trailers are kept: `AI@users.noreply.github.com` (commits up to `3b30e47`) and `noreply@anthropic.com` (later commits). Neither is a personal address (D-18).
+The brief asks for every AI session used on this assessment, exactly as the tool saved it. The files in this folder are not summarised, reformatted or edited. The only changes allowed are redactions of credentials and secrets, personal email addresses, and local paths that reveal the Windows user name. Each redaction replaces the text with `[REDACTED]` and leaves the JSON valid. The `noreply` addresses in commit trailers are kept: `noreply@anthropic.com`, and `AI@users.noreply.github.com` where older transcripts quote it. Neither is a personal address (D-18).
+
+On 12 Dec 2026 every commit's trailer was corrected to `noreply@anthropic.com` in one approved history rewrite. Commit hashes in transcripts written before then are the pre-rewrite ones. The same commits keep their subjects, dates and file contents, so match them by subject (D-18).
 
 ## Tools used
 

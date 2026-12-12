@@ -7,11 +7,11 @@ Behaviour lives in `SPEC.md` (rule ids such as B7), work order in `PLAN.md`, rea
 
 1. **Strict TDD, one commit per step.** First commit the failing test (`test:`), then the least code that makes it pass (`feat:`), then any cleanup (`refactor:`). Before the `test:` commit, run the test and show it failing for the expected reason, not a compile or wiring error.
    *Why:* the brief assesses a visible red-green-refactor history.
-2. **Never rewrite history.** No squash, no `--amend` on pushed commits, no rebase, no force-push.
+2. **Never rewrite history.** No squash, no `--amend` on pushed commits, no rebase, no force-push. The single exception was the developer-approved trailer correction of 12 Dec 2026, which changed only the co-author line (D-18).
    *Why:* the commit history itself is assessed. A rewrite erases the TDD evidence.
 3. **Commit format.** Write the message to a file and run `git commit -F <file>`. This repo has `commit.cleanup=verbatim`. The message is a subject line, a blank line, a body, **two** blank lines, then this as the last line:
    `Co-authored-by: Claude <noreply@anthropic.com>`
-   No other attribution line and no session link. Check it with `git log -1 --format=%B`. Commits up to `3b30e47` carry the earlier address `<AI@users.noreply.github.com>`; they are never rewritten (D-18).
+   No other attribution line and no session link. Check it with `git log -1 --format=%B`. Every commit uses this address. The earlier `<AI@users.noreply.github.com>` trailers were corrected in one rewrite on 12 Dec 2026, because GitHub credited that address to an unrelated user named `AI` (D-18).
    *Why:* the brief requires two empty lines before the co-author trailer. Git's default cleanup would collapse them.
 4. **SOLID, with layers kept apart.** Controllers handle HTTP only: mapping, validation and status codes. Services hold the business rules and transactions. Repositories hold SQL only. Dependencies point inward, through constructor injection.
    *Why:* each layer is testable on its own. Reviewers look for SOLID.
