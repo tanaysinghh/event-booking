@@ -73,6 +73,17 @@ class BookingServiceTest {
 	}
 
 	@Test
+	void bookingAnEventThatStartsExactlyNowIsRejectedAsAlreadyStarted() {
+		Event startingNow = new Event(7, "CODE-7", "Event", "Venue", Category.CONCERT, NOW, new BigDecimal("100.00"), 50);
+		when(events.findById(7)).thenReturn(Optional.of(startingNow));
+
+		assertThatThrownBy(() -> service.book(42, 7, 1))
+			.isInstanceOfSatisfying(ApiException.class,
+					e -> assertThat(e.code()).isEqualTo(ErrorCode.EVENT_ALREADY_STARTED));
+		verify(bookings, never()).insertConfirmed(anyLong(), any(), anyInt(), any(), any(), any());
+	}
+
+	@Test
 	void bookingAnUnknownEventIsRejectedAsNotFound() {
 		when(events.findById(7)).thenReturn(Optional.empty());
 

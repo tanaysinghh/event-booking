@@ -4,9 +4,12 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.springframework.http.MediaType.APPLICATION_JSON;
 
 import java.math.BigDecimal;
+import java.time.Instant;
 import java.util.Map;
 
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
 import org.springframework.http.HttpHeaders;
 
 import com.incubyte.eventbooking.support.ApiIT;
@@ -49,6 +52,24 @@ class BookingApiIT extends ApiIT {
 			.containsEntry("email", "asha@example.com");
 		assertThat((BigDecimal) stored.get("total_price")).isEqualByComparingTo("2999.00");
 		assertThat((BigDecimal) stored.get("unit_price")).isEqualByComparingTo("1499.50");
+	}
+
+	@ParameterizedTest(name = "clock at {0}")
+	@ValueSource(strings = { "2026-12-20T14:00:00Z", "2026-12-20T16:30:00Z" })
+	void bookingAtOrAfterTheStartIs409EventAlreadyStartedAndChangesNothing(String now) {
+		long eventId = createEvent(adminToken(), "COLDPLAY", "2026-12-20T14:00:00Z", "1499.50", 120);
+		clock.setTo(Instant.parse(now));
+		// Log in after moving the clock, otherwise the token itself would already have expired.
+		String user = userToken("asha@example.com");
+
+		http.post().uri("/api/events/{id}/book", eventId).header(HttpHeaders.AUTHORIZATION, bearer(user))
+			.contentType(APPLICATION_JSON).body(Map.of("tickets", 1))
+			.exchange()
+			.expectStatus().isEqualTo(409)
+			.expectBody().jsonPath("$.code").isEqualTo("EVENT_ALREADY_STARTED");
+
+		assertThat(seatsOf(eventId)).isEqualTo(120);
+		assertThat(jdbc.sql("SELECT count(*) FROM bookings").query(Integer.class).single()).isZero();
 	}
 
 }
