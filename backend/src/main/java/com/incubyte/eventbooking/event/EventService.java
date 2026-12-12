@@ -33,13 +33,24 @@ public class EventService {
 		}
 		catch (DuplicateKeyException e) {
 			// The unique index decides, so two admins racing for one code cannot both succeed (E3).
-			throw new ApiException(ErrorCode.EVENT_CODE_TAKEN, "Another event already uses code " + details.code() + ".",
-					"code");
+			throw codeTaken(details.code());
 		}
 	}
 
 	public Event update(long id, EventDetails details) {
-		throw new UnsupportedOperationException("not implemented yet");
+		Instant now = clock.instant();
+		Event current = events.findById(id).orElseThrow(() -> notFound(id));
+		// An unchanged start is fine even after the event began, so typos stay fixable; a new start must be ahead (E7).
+		boolean startChanged = !details.startsAt().equals(current.startsAt());
+		if (startChanged && !details.startsAt().isAfter(now)) {
+			throw new ApiException(ErrorCode.VALIDATION_FAILED, "must be in the future", "startsAt");
+		}
+		try {
+			return events.update(id, details, now).orElseThrow(() -> notFound(id));
+		}
+		catch (DuplicateKeyException e) {
+			throw codeTaken(details.code());
+		}
 	}
 
 	public PageResponse<Event> search(SearchCriteria criteria, int page, int size) {
@@ -58,6 +69,14 @@ public class EventService {
 	/** The plain list is a search with no filters, so both always agree on what "upcoming" means. */
 	public PageResponse<Event> listUpcoming(int page, int size) {
 		return search(SearchCriteria.NONE, page, size);
+	}
+
+	private static ApiException notFound(long id) {
+		return new ApiException(ErrorCode.EVENT_NOT_FOUND, "No event with id " + id + ".");
+	}
+
+	private static ApiException codeTaken(String code) {
+		return new ApiException(ErrorCode.EVENT_CODE_TAKEN, "Another event already uses code " + code + ".", "code");
 	}
 
 }

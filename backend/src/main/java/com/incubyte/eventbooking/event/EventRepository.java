@@ -108,8 +108,24 @@ public class EventRepository {
 
 	}
 
+	/** Writes the editable fields only; seats_available is deliberately absent so an edit never overwrites it. */
 	public Optional<Event> update(long id, EventDetails details, Instant now) {
-		throw new UnsupportedOperationException("not implemented yet");
+		return jdbc.sql("""
+				UPDATE events
+				SET code = :code, name = :name, venue = :venue, category = :category, starts_at = :startsAt,
+				    ticket_price = :price, updated_at = :now
+				WHERE id = :id
+				RETURNING *""")
+			.param("code", details.code())
+			.param("name", details.name())
+			.param("venue", details.venue())
+			.param("category", details.category().name())
+			.param("startsAt", utc(details.startsAt()))
+			.param("price", details.ticketPrice())
+			.param("now", utc(now))
+			.param("id", id)
+			.query(EventRepository::map)
+			.optional();
 	}
 
 	public Optional<Event> findById(long id) {
