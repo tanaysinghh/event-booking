@@ -160,6 +160,10 @@ public class EventRepository {
 			.single();
 	}
 
+	public void softDelete(long id, Instant now) {
+		throw new UnsupportedOperationException("not implemented yet");
+	}
+
 	public Optional<Event> findById(long id) {
 		return jdbc.sql("SELECT * FROM events WHERE id = :id")
 			.param("id", id)

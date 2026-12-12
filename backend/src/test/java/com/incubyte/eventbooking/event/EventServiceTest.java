@@ -4,7 +4,10 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyInt;
+import static org.mockito.ArgumentMatchers.anyLong;
 import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 
@@ -129,6 +132,27 @@ class EventServiceTest {
 		when(events.addSeats(7, 1_000, NOW)).thenReturn(withSeats(7, 999_000));
 
 		assertThat(service.addSeats(7, 1_000).seatsAvailable()).isEqualTo(999_000);
+	}
+
+	@Test
+	void deletingAnEventWithConfirmedBookingsIsRefused() {
+		when(events.lockById(7)).thenReturn(Optional.of(withSeats(7, 10)));
+		when(events.confirmedTickets(7)).thenReturn(2L);
+
+		assertThatThrownBy(() -> service.delete(7))
+			.isInstanceOfSatisfying(ApiException.class,
+					e -> assertThat(e.code()).isEqualTo(ErrorCode.EVENT_HAS_BOOKINGS));
+		verify(events, never()).softDelete(anyLong(), any());
+	}
+
+	@Test
+	void deletingAnEventWithoutConfirmedBookingsMarksItDeleted() {
+		when(events.lockById(7)).thenReturn(Optional.of(withSeats(7, 10)));
+		when(events.confirmedTickets(7)).thenReturn(0L);
+
+		service.delete(7);
+
+		verify(events).softDelete(7, NOW);
 	}
 
 	static Event withSeats(long id, int seats) {

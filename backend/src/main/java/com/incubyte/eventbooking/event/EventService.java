@@ -71,6 +71,10 @@ public class EventService {
 		return events.addSeats(id, seats, clock.instant());
 	}
 
+	public void delete(long id) {
+		throw new UnsupportedOperationException("not implemented yet");
+	}
+
 	public PageResponse<Event> search(SearchCriteria criteria, int page, int size) {
 		if (criteria.from() != null && criteria.to() != null && criteria.from().isAfter(criteria.to())) {
 			throw new ApiException(ErrorCode.VALIDATION_FAILED, "must not be after 'to'", "from");
