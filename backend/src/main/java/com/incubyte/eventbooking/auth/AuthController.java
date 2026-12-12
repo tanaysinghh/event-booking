@@ -1,5 +1,7 @@
 package com.incubyte.eventbooking.auth;
 
+import jakarta.validation.Valid;
+
 import org.springframework.http.HttpStatus;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
@@ -23,12 +25,12 @@ class AuthController {
 
 	@PostMapping("/register")
 	@ResponseStatus(HttpStatus.CREATED)
-	AuthResponse register(@RequestBody RegisterRequest request) {
+	AuthResponse register(@Valid @RequestBody RegisterRequest request) {
 		return AuthResponse.from(auth.register(request.name(), request.email(), request.password()));
 	}
 
 	@PostMapping("/login")
-	AuthResponse login(@RequestBody LoginRequest request) {
+	AuthResponse login(@Valid @RequestBody LoginRequest request) {
 		return AuthResponse.from(auth.login(request.email(), request.password()));
 	}
 

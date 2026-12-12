@@ -1,5 +1,9 @@
 package com.incubyte.eventbooking.common;
 
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
+
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.TypeMismatchException;
@@ -45,8 +49,21 @@ class ApiExceptionHandler extends ResponseEntityExceptionHandler {
 		ResponseEntity<Object> response = super.handleExceptionInternal(e, body, headers, status, request);
 		if (response != null && response.getBody() instanceof ProblemDetail problem) {
 			problem.setProperty("code", codeFor(e, status).name());
+			if (e instanceof MethodArgumentNotValidException invalid) {
+				problem.setProperty("errors", fieldErrors(invalid));
+			}
 		}
 		return response;
+	}
+
+	/** One entry per bad field (the first message wins), so a form can show it next to its input (A4, U1). */
+	private static List<Map<String, String>> fieldErrors(MethodArgumentNotValidException e) {
+		Map<String, String> firstMessagePerField = new LinkedHashMap<>();
+		e.getBindingResult().getFieldErrors()
+			.forEach(error -> firstMessagePerField.putIfAbsent(error.getField(), String.valueOf(error.getDefaultMessage())));
+		return firstMessagePerField.entrySet().stream()
+			.map(entry -> Map.of("field", entry.getKey(), "message", entry.getValue()))
+			.toList();
 	}
 
 	private static ErrorCode codeFor(Exception e, HttpStatusCode status) {
