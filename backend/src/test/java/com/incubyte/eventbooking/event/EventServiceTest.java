@@ -61,6 +61,27 @@ class EventServiceTest {
 					e -> assertThat(e.code()).isEqualTo(ErrorCode.EVENT_CODE_TAKEN));
 	}
 
+	@Test
+	void searchingWithFromAfterToIsRejected() {
+		var criteria = new SearchCriteria(null, null, null, NOW.plusSeconds(60), NOW, null, null);
+
+		assertThatThrownBy(() -> service.search(criteria, 0, 20))
+			.isInstanceOfSatisfying(ApiException.class, e -> {
+				assertThat(e.code()).isEqualTo(ErrorCode.VALIDATION_FAILED);
+				assertThat(e.field()).isEqualTo("from");
+			});
+		verifyNoInteractions(events);
+	}
+
+	@Test
+	void searchingWithMinPriceAboveMaxPriceIsRejected() {
+		var criteria = new SearchCriteria(null, null, null, null, null, new BigDecimal("900"), new BigDecimal("100"));
+
+		assertThatThrownBy(() -> service.search(criteria, 0, 20))
+			.isInstanceOfSatisfying(ApiException.class, e -> assertThat(e.field()).isEqualTo("minPrice"));
+		verifyNoInteractions(events);
+	}
+
 	static EventDetails details(String code, Instant startsAt) {
 		return new EventDetails(code, "Name", "Venue", Category.CONCERT, startsAt, new BigDecimal("100.00"));
 	}

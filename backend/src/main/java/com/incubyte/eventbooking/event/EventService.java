@@ -38,6 +38,10 @@ public class EventService {
 		}
 	}
 
+	public PageResponse<Event> search(SearchCriteria criteria, int page, int size) {
+		throw new UnsupportedOperationException("not implemented yet");
+	}
+
 	public PageResponse<Event> listUpcoming(int page, int size) {
 		Instant now = clock.instant();
 		return PageResponse.of(events.findUpcoming(now, size, (long) page * size), page, size,
