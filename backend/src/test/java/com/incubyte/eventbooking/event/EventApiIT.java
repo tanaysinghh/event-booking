@@ -4,6 +4,9 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.springframework.http.MediaType.APPLICATION_JSON;
 
 import java.math.BigDecimal;
+import java.time.Instant;
+import java.util.HashMap;
+import java.util.List;
 import java.util.Map;
 
 import org.junit.jupiter.api.Test;
@@ -43,6 +46,53 @@ class EventApiIT extends ApiIT {
 		assertThat(new String(result.getResponseBodyContent())).contains("\"ticketPrice\":1499.50");
 		assertThat(jdbc.sql("SELECT ticket_price FROM events WHERE id = :id").param("id", id)
 			.query(BigDecimal.class).single()).isEqualByComparingTo("1499.50");
+	}
+
+	@Test
+	void listShowsOnlyUpcomingEventsSoonestFirst() {
+		String admin = adminToken();
+		createEvent(admin, "LATER", "2026-12-25T10:00:00Z");
+		createEvent(admin, "PAST", "2026-12-02T10:00:00Z");
+		createEvent(admin, "SOON", "2026-12-03T10:00:00Z");
+		createEvent(admin, "NOW", "2026-12-04T10:00:00Z");
+		// Move "now" so PAST has already happened and NOW starts exactly at this instant.
+		clock.setTo(Instant.parse("2026-12-04T10:00:00Z"));
+		String user = userToken("asha@example.com");
+
+		http.get().uri("/api/events").header(HttpHeaders.AUTHORIZATION, bearer(user))
+			.exchange()
+			.expectStatus().isOk()
+			.expectBody()
+			.jsonPath("$.items.length()").isEqualTo(1)
+			.jsonPath("$.items[0].code").isEqualTo("LATER")
+			.jsonPath("$.page").isEqualTo(0)
+			.jsonPath("$.size").isEqualTo(20)
+			.jsonPath("$.totalItems").isEqualTo(1)
+			.jsonPath("$.totalPages").isEqualTo(1);
+	}
+
+	@Test
+	void listSortsByStartTimeThenId() {
+		String admin = adminToken();
+		createEvent(admin, "C", "2026-12-20T10:00:00Z");
+		createEvent(admin, "A", "2026-12-10T10:00:00Z");
+		createEvent(admin, "B", "2026-12-20T10:00:00Z");
+
+		http.get().uri("/api/events").header(HttpHeaders.AUTHORIZATION, bearer(admin))
+			.exchange()
+			.expectStatus().isOk()
+			.expectBody()
+			.jsonPath("$.items[*].code").isEqualTo(List.of("A", "C", "B"));
+	}
+
+	private void createEvent(String adminToken, String code, String startsAt) {
+		var body = new HashMap<>(coldplay());
+		body.put("code", code);
+		body.put("startsAt", startsAt);
+		http.post().uri("/api/events").header(HttpHeaders.AUTHORIZATION, bearer(adminToken))
+			.contentType(APPLICATION_JSON).body(body)
+			.exchange()
+			.expectStatus().isCreated();
 	}
 
 }
