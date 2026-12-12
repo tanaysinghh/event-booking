@@ -1,4 +1,4 @@
-import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest'
+import { afterEach, beforeEach, describe, expect, type Mock, test, vi } from 'vitest'
 import { api, ApiError, configureClient } from './client'
 
 const fetchMock = vi.fn()
@@ -15,11 +15,11 @@ function lastHeaders(): Headers {
   return new Headers((fetchMock.mock.calls.at(-1)![1] as RequestInit).headers)
 }
 
-let onUnauthenticated: ReturnType<typeof vi.fn>
+let onUnauthenticated: Mock<() => void>
 
 beforeEach(() => {
   vi.stubGlobal('fetch', fetchMock)
-  onUnauthenticated = vi.fn()
+  onUnauthenticated = vi.fn<() => void>()
   configureClient({ getToken: () => 'stored-token', onUnauthenticated })
 })
 
