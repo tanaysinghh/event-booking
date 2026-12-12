@@ -16,3 +16,9 @@ export type EventInput = {
 }
 
 export const createEvent = (input: EventInput) => api<Event>('POST', '/api/events', input)
+
+/** Only the filters the user filled in, as the API's query parameter names (E5). */
+export type SearchCriteria = Partial<Record<'name' | 'venue' | 'category' | 'from' | 'to' | 'minPrice' | 'maxPrice', string>>
+
+export const searchEvents = (criteria: SearchCriteria, page: number, size: number) =>
+  api<Page<Event>>('GET', `/api/events/search?${new URLSearchParams({ ...criteria, page: String(page), size: String(size) })}`)
