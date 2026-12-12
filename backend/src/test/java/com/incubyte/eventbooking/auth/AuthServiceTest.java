@@ -5,6 +5,8 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 import java.time.Clock;
@@ -99,6 +101,17 @@ class AuthServiceTest {
 		assertThatThrownBy(() -> service.login("asha@example.com", "wrong-pass"))
 			.isInstanceOfSatisfying(ApiException.class,
 					e -> assertThat(e.code()).isEqualTo(ErrorCode.INVALID_CREDENTIALS));
+	}
+
+	@Test
+	void anUnknownEmailStillPaysForAPasswordCheckSoResponseTimeRevealsNothing() {
+		PasswordEncoder countingEncoder = mock(PasswordEncoder.class);
+		var timedService = new AuthService(users, countingEncoder, tokens, Clock.fixed(NOW, ZoneOffset.UTC));
+		when(users.findByEmail("nobody@example.com")).thenReturn(Optional.empty());
+
+		assertThatThrownBy(() -> timedService.login("nobody@example.com", "s3cret-pass"))
+			.isInstanceOf(ApiException.class);
+		verify(countingEncoder).matches(eq("s3cret-pass"), any());
 	}
 
 	@Test

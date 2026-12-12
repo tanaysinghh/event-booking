@@ -64,6 +64,14 @@ class BookingValidationIT extends ApiIT {
 	}
 
 	@Test
+	void bookingExactlyTheSeatsLeftSucceedsAndLeavesNone() {
+		long eventId = createEvent(admin, "TECHCONF", "2026-12-20T10:00:00Z", "999.00", 5);
+
+		book(eventId, "{\"tickets\": 5}").expectStatus().isCreated();
+		assertThat(seatsOf(eventId)).isZero();
+	}
+
+	@Test
 	void aSoldOutEventIs409InsufficientSeats() {
 		long eventId = createEvent(admin, "TECHCONF", "2026-12-20T10:00:00Z", "999.00", 0);
 
