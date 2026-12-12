@@ -5,6 +5,9 @@ import java.time.Clock;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 
+import com.incubyte.eventbooking.common.ApiException;
+import com.incubyte.eventbooking.common.ErrorCode;
+
 @Service
 public class AuthService {
 
@@ -29,8 +32,12 @@ public class AuthService {
 		return new AuthResult(tokens.issue(user), user);
 	}
 
+	/** Unknown email and wrong password fail identically, so the API does not reveal who is registered (A6). */
 	public AuthResult login(String email, String password) {
-		throw new UnsupportedOperationException("not implemented yet");
+		User user = users.findByEmail(email)
+			.filter(found -> encoder.matches(password, found.passwordHash()))
+			.orElseThrow(() -> new ApiException(ErrorCode.INVALID_CREDENTIALS, "Email or password is incorrect."));
+		return new AuthResult(tokens.issue(user), user);
 	}
 
 }

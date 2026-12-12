@@ -8,6 +8,7 @@ import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
 
 import com.incubyte.eventbooking.auth.dto.AuthResponse;
+import com.incubyte.eventbooking.auth.dto.LoginRequest;
 import com.incubyte.eventbooking.auth.dto.RegisterRequest;
 
 @RestController
@@ -24,6 +25,11 @@ class AuthController {
 	@ResponseStatus(HttpStatus.CREATED)
 	AuthResponse register(@RequestBody RegisterRequest request) {
 		return AuthResponse.from(auth.register(request.name(), request.email(), request.password()));
+	}
+
+	@PostMapping("/login")
+	AuthResponse login(@RequestBody LoginRequest request) {
+		return AuthResponse.from(auth.login(request.email(), request.password()));
 	}
 
 }
