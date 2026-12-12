@@ -38,26 +38,32 @@ export function BookAction({ event, onBooked }: Props) {
     }
   }
 
+  const confirmation = booked && (
+    <p role="status" className="notice-success w-full">
+      {booked}
+    </p>
+  )
+
   if (!availability.canBook) {
+    // Keep the confirmation: booking the last seat is exactly when this branch appears.
     return (
-      <div className="flex items-center gap-3">
-        <span id={reasonId} className="text-sm font-semibold text-danger">
-          {availability.reason}
-        </span>
-        <button type="button" className="btn-primary" disabled aria-describedby={reasonId}>
-          Book
-        </button>
+      <div className="flex basis-full flex-col items-end gap-3 sm:basis-auto">
+        {confirmation}
+        <div className="flex items-center gap-3">
+          <span id={reasonId} className="text-sm font-semibold text-danger">
+            {availability.reason}
+          </span>
+          <button type="button" className="btn-primary" disabled aria-describedby={reasonId}>
+            Book
+          </button>
+        </div>
       </div>
     )
   }
 
   return (
     <div className="flex basis-full flex-col items-end gap-3 sm:basis-auto">
-      {booked && (
-        <p role="status" className="notice-success w-full">
-          {booked}
-        </p>
-      )}
+      {confirmation}
       {!open ? (
         <button type="button" className="btn-primary" onClick={() => { setBooked(null); setOpen(true) }}>
           Book
