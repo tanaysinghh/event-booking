@@ -146,6 +146,28 @@
 							<goal>report</goal>
 						</goals>
 					</execution>
+					<!-- Fails the build if line coverage of unit + integration tests drops below 80% (D-11). -->
+					<execution>
+						<id>check</id>
+						<phase>verify</phase>
+						<goals>
+							<goal>check</goal>
+						</goals>
+						<configuration>
+							<rules>
+								<rule>
+									<element>BUNDLE</element>
+									<limits>
+										<limit>
+											<counter>LINE</counter>
+											<value>COVEREDRATIO</value>
+											<minimum>0.80</minimum>
+										</limit>
+									</limits>
+								</rule>
+							</rules>
+						</configuration>
+					</execution>
 				</executions>
 			</plugin>
 			<!-- One HTML test report built from both runners' XML results. -->
