@@ -2,6 +2,8 @@ package com.incubyte.eventbooking.event;
 
 import java.net.URI;
 
+import jakarta.validation.Valid;
+
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PostMapping;
@@ -29,7 +31,7 @@ class EventController {
 	}
 
 	@PostMapping
-	ResponseEntity<EventResponse> create(@RequestBody EventRequest request) {
+	ResponseEntity<EventResponse> create(@Valid @RequestBody EventRequest request) {
 		Event created = events.create(request.details(), request.seatsAvailable());
 		return ResponseEntity.created(URI.create("/api/events/" + created.id())).body(EventResponse.from(created));
 	}

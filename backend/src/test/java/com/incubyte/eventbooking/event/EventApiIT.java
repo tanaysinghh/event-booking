@@ -74,15 +74,15 @@ class EventApiIT extends ApiIT {
 	@Test
 	void listSortsByStartTimeThenId() {
 		String admin = adminToken();
-		createEvent(admin, "C", "2026-12-20T10:00:00Z");
-		createEvent(admin, "A", "2026-12-10T10:00:00Z");
-		createEvent(admin, "B", "2026-12-20T10:00:00Z");
+		createEvent(admin, "CCC", "2026-12-20T10:00:00Z");
+		createEvent(admin, "AAA", "2026-12-10T10:00:00Z");
+		createEvent(admin, "BBB", "2026-12-20T10:00:00Z");
 
 		http.get().uri("/api/events").header(HttpHeaders.AUTHORIZATION, bearer(admin))
 			.exchange()
 			.expectStatus().isOk()
 			.expectBody()
-			.jsonPath("$.items[*].code").isEqualTo(List.of("A", "C", "B"));
+			.jsonPath("$.items[*].code").isEqualTo(List.of("AAA", "CCC", "BBB"));
 	}
 
 	private void createEvent(String adminToken, String code, String startsAt) {

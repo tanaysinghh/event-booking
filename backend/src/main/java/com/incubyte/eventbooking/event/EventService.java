@@ -3,8 +3,11 @@ package com.incubyte.eventbooking.event;
 import java.time.Clock;
 import java.time.Instant;
 
+import org.springframework.dao.DuplicateKeyException;
 import org.springframework.stereotype.Service;
 
+import com.incubyte.eventbooking.common.ApiException;
+import com.incubyte.eventbooking.common.ErrorCode;
 import com.incubyte.eventbooking.common.PageResponse;
 
 @Service
@@ -20,7 +23,19 @@ public class EventService {
 	}
 
 	public Event create(EventDetails details, int seatsAvailable) {
-		return events.insert(details, seatsAvailable, clock.instant());
+		Instant now = clock.instant();
+		// Checked here, not with @Future, so the application clock decides "now" (D-08).
+		if (!details.startsAt().isAfter(now)) {
+			throw new ApiException(ErrorCode.VALIDATION_FAILED, "must be in the future", "startsAt");
+		}
+		try {
+			return events.insert(details, seatsAvailable, now);
+		}
+		catch (DuplicateKeyException e) {
+			// The unique index decides, so two admins racing for one code cannot both succeed (E3).
+			throw new ApiException(ErrorCode.EVENT_CODE_TAKEN, "Another event already uses code " + details.code() + ".",
+					"code");
+		}
 	}
 
 	public PageResponse<Event> listUpcoming(int page, int size) {

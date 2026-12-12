@@ -22,6 +22,8 @@ import org.springframework.web.method.annotation.HandlerMethodValidationExceptio
 import org.springframework.web.servlet.mvc.method.annotation.ResponseEntityExceptionHandler;
 import org.springframework.web.servlet.resource.NoResourceFoundException;
 
+import tools.jackson.core.JacksonException;
+
 /**
  * Renders every error as RFC 9457 Problem Details with a stable {@code code} member (D-10). Spring MVC's own
  * exceptions are handled by the base class; this class only adds the code, so the shape is the same everywhere.
@@ -33,7 +35,11 @@ class ApiExceptionHandler extends ResponseEntityExceptionHandler {
 
 	@ExceptionHandler(ApiException.class)
 	ResponseEntity<ProblemDetail> handleApiException(ApiException e) {
-		return problem(e.code(), e.getMessage());
+		ResponseEntity<ProblemDetail> response = problem(e.code(), e.getMessage());
+		if (e.field() != null) {
+			response.getBody().setProperty("errors", List.of(Map.of("field", e.field(), "message", e.getMessage())));
+		}
+		return response;
 	}
 
 	/** Anything unexpected: log it in full, but tell the client nothing about internals (X5). */
@@ -52,6 +58,10 @@ class ApiExceptionHandler extends ResponseEntityExceptionHandler {
 			if (e instanceof MethodArgumentNotValidException invalid) {
 				problem.setProperty("errors", fieldErrors(invalid));
 			}
+			else if (e instanceof HttpMessageNotReadableException unreadable && fieldOf(unreadable) != null) {
+				problem.setProperty("errors",
+						List.of(Map.of("field", fieldOf(unreadable), "message", "has the wrong type or format")));
+			}
 		}
 		return response;
 	}
@@ -64,6 +74,14 @@ class ApiExceptionHandler extends ResponseEntityExceptionHandler {
 		return firstMessagePerField.entrySet().stream()
 			.map(entry -> Map.of("field", entry.getKey(), "message", entry.getValue()))
 			.toList();
+	}
+
+	/** The JSON property the parser choked on (e.g. a date without an offset), if it can tell. */
+	private static String fieldOf(HttpMessageNotReadableException e) {
+		if (e.getCause() instanceof JacksonException jackson && !jackson.getPath().isEmpty()) {
+			return jackson.getPath().getLast().getPropertyName();
+		}
+		return null;
 	}
 
 	private static ErrorCode codeFor(Exception e, HttpStatusCode status) {
