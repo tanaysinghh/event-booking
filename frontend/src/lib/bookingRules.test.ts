@@ -21,7 +21,7 @@ test('an event that has started cannot be booked, even exactly at its start', ()
 })
 
 test('started wins over sold out, as on the server', () => {
-  expect(bookability(event({ startsAt: '2027-01-01T00:00:00Z', seatsAvailable: 0 }), NOW).reason).toBe('Already started')
+  expect(bookability(event({ startsAt: '2027-01-01T00:00:00Z', seatsAvailable: 0 }), NOW)).toEqual({ canBook: false, reason: 'Already started' })
 })
 
 const booking = (status: Booking['status'], startsAt: string): Booking => ({
