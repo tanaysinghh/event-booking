@@ -89,7 +89,7 @@ A path id that is not a number returns 400 `VALIDATION_FAILED`. An unknown route
   - `code`: 3–20 characters of `A–Z 0–9 -`. Trimmed and upper-cased before checking.
   - `name` and `venue`: 1–120 characters, not blank.
   - `category`: one of `CONCERT, CONFERENCE, SPORTS, THEATRE, OTHER`. Input is case-insensitive.
-  - `startsAt`: ISO-8601 with an offset. On create it must be strictly after now. On update, see E7.
+  - `startsAt`: ISO-8601 with an offset. On create it must be strictly after now (judged by the application clock, so checked in the service). On update, see E7. A value without an offset cannot be parsed at all, so it is 400 `MALFORMED_REQUEST` naming `startsAt` in `errors`.
   - `ticketPrice`: 0 to 1,000,000, with at most 2 decimal places.
   - `seatsAvailable` (create only): a whole number, 0 to 1,000,000.
 - **E3** Creating an event with a code that already exists on a non-deleted event (case-insensitive) → 409 `EVENT_CODE_TAKEN`, and no event is created. The code of a deleted event may be reused. A database partial unique index (`WHERE deleted_at IS NULL`) backs this, so concurrent creates with the same code also produce one 409.
@@ -128,7 +128,7 @@ A path id that is not a number returns 400 `VALIDATION_FAILED`. An unknown route
 
 ### Cross-cutting (X)
 - **X1** Every error response uses the shape in §5, with `status`, `title`, `detail` and `code`. Validation errors add `errors: [{field, message}]`. This includes 401 and 403 from the security layer.
-- **X2** Malformed JSON, or a value of the wrong JSON type → 400 `MALFORMED_REQUEST`.
+- **X2** Malformed JSON, or a value of the wrong JSON type or format → 400 `MALFORMED_REQUEST`. When the parser can tell which property failed, `errors` names it.
 - **X3** Timestamps in responses are ISO-8601 UTC (`Z`). Inputs must carry an offset. The API server's `Clock` is the only authority for "now".
 - **X4** Money is exact decimal with 2 places, currency INR. No floating point is used anywhere in the API or the database.
 - **X5** Unexpected failures → 500 `INTERNAL_ERROR`, with no stack trace, SQL or class names in the body.
@@ -165,7 +165,8 @@ A path id that is not a number returns 400 `VALIDATION_FAILED`. An unknown route
 | HTTP | `code` | When |
 |---|---|---|
 | 400 | `VALIDATION_FAILED` | Bean or parameter validation failed (`errors[]` lists the fields) |
-| 400 | `MALFORMED_REQUEST` | Unparseable JSON or a wrong JSON type |
+| 400 | `MALFORMED_REQUEST` | Unparseable JSON or a wrong JSON type or format |
+| 400 | `BAD_REQUEST` | Any other client error the web layer reports (fallback) |
 | 401 | `UNAUTHENTICATED` | Missing, invalid or expired token |
 | 401 | `INVALID_CREDENTIALS` | Login failed |
 | 403 | `FORBIDDEN` | Wrong role |
