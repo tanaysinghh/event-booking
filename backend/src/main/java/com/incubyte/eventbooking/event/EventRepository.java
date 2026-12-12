@@ -66,12 +66,22 @@ public class EventRepository {
 			.optional();
 	}
 
-	public void updateSeats(long id, int seatsAvailable, Instant now) {
-		jdbc.sql("UPDATE events SET seats_available = :seats, updated_at = :now WHERE id = :id")
-			.param("seats", seatsAvailable)
+	/**
+	 * Takes the seats only if they are still there and the event has not started, in one statement (D-06).
+	 * PostgreSQL locks the row and, for a waiting transaction, re-checks the WHERE clause against the newly committed
+	 * row, so two requests can never both take the last seat. Empty means nothing changed.
+	 */
+	public Optional<Event> reserveSeats(long id, int tickets, Instant now) {
+		return jdbc.sql("""
+				UPDATE events
+				SET seats_available = seats_available - :tickets, updated_at = :now
+				WHERE id = :id AND seats_available >= :tickets AND starts_at > :now
+				RETURNING *""")
+			.param("tickets", tickets)
 			.param("now", utc(now))
 			.param("id", id)
-			.update();
+			.query(EventRepository::map)
+			.optional();
 	}
 
 	static OffsetDateTime utc(Instant instant) {

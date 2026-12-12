@@ -52,7 +52,7 @@ class BookingServiceTest {
 
 	@Test
 	void totalIsTheCurrentTicketPriceTimesTheNumberOfTickets() {
-		when(events.findById(7)).thenReturn(Optional.of(event(7, "1499.50", 120)));
+		when(events.reserveSeats(7, 3, NOW)).thenReturn(Optional.of(event(7, "1499.50", 117)));
 
 		Booking booking = service.book(42, 7, 3);
 
