@@ -5,7 +5,9 @@ import org.springframework.http.HttpStatus;
 /** Stable, machine-readable error codes (SPEC §5). A code never changes once published. */
 public enum ErrorCode {
 
-	INVALID_CREDENTIALS(HttpStatus.UNAUTHORIZED);
+	UNAUTHENTICATED(HttpStatus.UNAUTHORIZED),
+	INVALID_CREDENTIALS(HttpStatus.UNAUTHORIZED),
+	FORBIDDEN(HttpStatus.FORBIDDEN);
 
 	private final HttpStatus status;
 
