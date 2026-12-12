@@ -48,11 +48,15 @@ public class BookingRepository {
 			.optional();
 	}
 
-	public void markCancelled(long id, Instant now) {
-		jdbc.sql("UPDATE bookings SET status = 'CANCELLED', cancelled_at = :now WHERE id = :id")
+	/**
+	 * Flips CONFIRMED to CANCELLED in one statement and reports whether this call did it. A concurrent cancel waits
+	 * on the row lock, re-checks status = 'CONFIRMED', finds it false and changes nothing (B13, D-06).
+	 */
+	public boolean markCancelled(long id, Instant now) {
+		return jdbc.sql("UPDATE bookings SET status = 'CANCELLED', cancelled_at = :now WHERE id = :id AND status = 'CONFIRMED'")
 			.param("now", now.atOffset(ZoneOffset.UTC))
 			.param("id", id)
-			.update();
+			.update() == 1;
 	}
 
 	/** Includes cancelled bookings and bookings whose event was later deleted: they are the user's history (B8). */

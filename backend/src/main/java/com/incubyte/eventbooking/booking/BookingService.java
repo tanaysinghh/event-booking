@@ -50,12 +50,15 @@ public class BookingService {
 			throw new ApiException(ErrorCode.NOT_BOOKING_OWNER, "Only the person who made this booking can cancel it.");
 		}
 		if (booking.status() == BookingStatus.CANCELLED) {
-			throw new ApiException(ErrorCode.BOOKING_ALREADY_CANCELLED, "This booking is already cancelled.");
+			throw alreadyCancelled();
 		}
 		if (!booking.event().startsAt().isAfter(now)) {
 			throw new ApiException(ErrorCode.EVENT_ALREADY_STARTED, "This event has already started.");
 		}
-		bookings.markCancelled(bookingId, now);
+		// The status check above only gives a good message; this conditional update decides who actually cancels.
+		if (!bookings.markCancelled(bookingId, now)) {
+			throw alreadyCancelled();
+		}
 		events.returnSeats(booking.event().id(), booking.tickets(), now);
 		return new Booking(booking.id(), booking.userId(), booking.event(), booking.tickets(), booking.unitPrice(),
 				booking.totalPrice(), BookingStatus.CANCELLED, booking.bookedAt(), now);
@@ -63,6 +66,10 @@ public class BookingService {
 
 	public List<Booking> bookingsOf(long userId) {
 		return bookings.findByUser(userId);
+	}
+
+	private static ApiException alreadyCancelled() {
+		return new ApiException(ErrorCode.BOOKING_ALREADY_CANCELLED, "This booking is already cancelled.");
 	}
 
 	/** Only explains a refusal the update already made; it does not decide anything. */

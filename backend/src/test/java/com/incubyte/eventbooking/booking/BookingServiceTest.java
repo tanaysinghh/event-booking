@@ -94,12 +94,24 @@ class BookingServiceTest {
 	@Test
 	void theOwnerCancelsAConfirmedBookingBeforeTheEventStarts() {
 		when(bookings.findById(3)).thenReturn(Optional.of(confirmed(3, 42, event(7, "100.00", 10))));
+		when(bookings.markCancelled(3, NOW)).thenReturn(true);
 
 		Booking cancelled = service.cancel(42, 3);
 
 		assertThat(cancelled.status()).isEqualTo(BookingStatus.CANCELLED);
 		assertThat(cancelled.cancelledAt()).isEqualTo(NOW);
 		verify(events).returnSeats(7, 2, NOW);
+	}
+
+	@Test
+	void losingARaceToAnotherCancelIsReportedAsAlreadyCancelledAndReturnsNoSeats() {
+		when(bookings.findById(3)).thenReturn(Optional.of(confirmed(3, 42, event(7, "100.00", 10))));
+		when(bookings.markCancelled(3, NOW)).thenReturn(false); // another request flipped it first
+
+		assertThatThrownBy(() -> service.cancel(42, 3))
+			.isInstanceOfSatisfying(ApiException.class,
+					e -> assertThat(e.code()).isEqualTo(ErrorCode.BOOKING_ALREADY_CANCELLED));
+		verify(events, never()).returnSeats(anyLong(), anyInt(), any());
 	}
 
 	@Test
