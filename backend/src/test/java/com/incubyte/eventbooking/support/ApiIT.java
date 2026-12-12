@@ -1,5 +1,6 @@
 package com.incubyte.eventbooking.support;
 
+import java.math.BigDecimal;
 import java.security.SecureRandom;
 import java.util.Base64;
 import java.util.Map;
@@ -10,6 +11,7 @@ import org.springframework.boot.resttestclient.autoconfigure.AutoConfigureRestTe
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.test.context.SpringBootTest.WebEnvironment;
 import org.springframework.context.annotation.Import;
+import org.springframework.http.HttpHeaders;
 import org.springframework.http.MediaType;
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.security.crypto.password.PasswordEncoder;
@@ -81,6 +83,26 @@ public abstract class ApiIT {
 			.body(Map.of("email", "admin@example.com", "password", "admin-pass-123"))
 			.exchange()
 			.expectStatus().isOk());
+	}
+
+	/** Creates an event through the admin API and returns its id. */
+	protected long createEvent(String adminToken, String code, String startsAt, String price, int seats) {
+		Map<String, Object> body = Map.of("code", code, "name", "Event " + code, "venue", "Venue " + code,
+				"category", "CONCERT", "startsAt", startsAt, "ticketPrice", new BigDecimal(price),
+				"seatsAvailable", seats);
+		@SuppressWarnings("unchecked")
+		Map<String, Object> created = http.post().uri("/api/events")
+			.header(HttpHeaders.AUTHORIZATION, bearer(adminToken))
+			.contentType(MediaType.APPLICATION_JSON).body(body)
+			.exchange()
+			.expectStatus().isCreated()
+			.expectBody(Map.class).returnResult().getResponseBody();
+		return ((Number) created.get("id")).longValue();
+	}
+
+	protected int seatsOf(long eventId) {
+		return jdbc.sql("SELECT seats_available FROM events WHERE id = :id").param("id", eventId)
+			.query(Integer.class).single();
 	}
 
 	private static String tokenFrom(RestTestClient.ResponseSpec response) {
