@@ -1,15 +1,23 @@
 package com.incubyte.eventbooking;
 
-import org.junit.jupiter.api.Test;
-import org.springframework.boot.test.context.SpringBootTest;
-import org.springframework.context.annotation.Import;
+import static org.assertj.core.api.Assertions.assertThat;
 
-@Import(TestcontainersConfiguration.class)
-@SpringBootTest
-class EventBookingApplicationIT {
+import java.time.Clock;
+
+import org.junit.jupiter.api.Test;
+import org.springframework.beans.factory.annotation.Autowired;
+
+import com.incubyte.eventbooking.support.ApiIT;
+import com.incubyte.eventbooking.support.TestClockConfiguration;
+
+class EventBookingApplicationIT extends ApiIT {
+
+	@Autowired
+	private Clock injectedClock;
 
 	@Test
-	void contextLoadsAgainstRealPostgres() {
+	void contextLoadsAgainstRealPostgresWithTheTestClock() {
+		assertThat(injectedClock.instant()).isEqualTo(TestClockConfiguration.NOW);
 	}
 
 }
