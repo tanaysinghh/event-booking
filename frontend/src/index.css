@@ -16,6 +16,13 @@
   --color-danger-soft: #fdecec;
   --color-success: #15803d;
   --color-success-soft: #e7f5ec;
+  /* One accent per category, used as a fill under ink text (all at least 7.7:1, D-23). */
+  --color-cat-concert: #f5b700;
+  --color-cat-conference: #5ec8e5;
+  --color-cat-sports: #ff8a5b;
+  --color-cat-theatre: #d3a6f2;
+  --color-cat-other: #8dd7a0;
+  --ease-out-expo: cubic-bezier(0.16, 1, 0.3, 1);
   --font-display: 'Righteous', ui-sans-serif, system-ui, sans-serif;
   --font-sans: 'Poppins', ui-sans-serif, system-ui, sans-serif;
 }
@@ -43,6 +50,7 @@
 @layer components {
   /* A ticket: a card with notched edges where the perforation runs (the signature motif). */
   .ticket {
+    --accent: var(--color-marigold);
     position: relative;
     background: var(--color-card);
     border: 1.5px solid var(--color-ink);
@@ -50,16 +58,102 @@
     box-shadow: 0 10px 24px -12px rgb(22 22 29 / 0.35);
     overflow: hidden;
   }
+  .ticket[data-category='concert'] { --accent: var(--color-cat-concert); }
+  .ticket[data-category='conference'] { --accent: var(--color-cat-conference); }
+  .ticket[data-category='sports'] { --accent: var(--color-cat-sports); }
+  .ticket[data-category='theatre'] { --accent: var(--color-cat-theatre); }
+  .ticket[data-category='other'] { --accent: var(--color-cat-other); }
+
   .ticket-stub {
-    background: var(--color-marigold);
+    position: relative;
+    background: var(--accent);
     color: var(--color-ink);
     border-bottom: 2px dashed var(--color-ink);
   }
-  @media (min-width: 768px) {
+  /* Half-circle bites where the tear line meets the edge; the ticket's overflow clips each circle in half. */
+  .ticket-stub::before,
+  .ticket-stub::after {
+    content: '';
+    position: absolute;
+    width: 20px;
+    height: 20px;
+    border-radius: 50%;
+    background: var(--color-paper);
+    border: 1.5px solid var(--color-ink);
+    bottom: -11px;
+  }
+  .ticket-stub::before { left: -10px; }
+  .ticket-stub::after { right: -10px; }
+  /* Same breakpoint as the cards' sm:flex-row, where the stub moves to the side. */
+  @media (min-width: 640px) {
     .ticket-stub {
       border-bottom: 0;
       border-right: 2px dashed var(--color-ink);
     }
+    .ticket-stub::before { left: auto; right: -11px; top: -10px; bottom: auto; }
+    .ticket-stub::after { right: -11px; bottom: -10px; }
+  }
+  .cat-chip {
+    background: color-mix(in srgb, var(--accent) 35%, white);
+  }
+
+  /* An event that has started: the stub loses its colour and the card stops lifting. */
+  .ticket[data-state='started'] {
+    border-style: dashed;
+    box-shadow: none;
+  }
+  .ticket[data-state='started'] .ticket-stub,
+  .ticket[data-state='started'] .cat-chip {
+    background: var(--color-paper-deep);
+    color: var(--color-ink-soft);
+  }
+
+  .ticket-ribbon {
+    position: absolute;
+    /* Centred on the corner's diagonal, so the whole label shows. */
+    top: 34px;
+    right: -48px;
+    z-index: 1;
+    width: 190px;
+    transform: rotate(45deg);
+    border-block: 1.5px solid var(--color-ink);
+    background: var(--color-danger);
+    color: white;
+    padding: 0.3rem 0;
+    text-align: center;
+    font-family: var(--font-display);
+    font-size: 0.8125rem;
+    letter-spacing: 0.14em;
+    pointer-events: none;
+  }
+
+  .scarce {
+    display: inline-block;
+    border-radius: 999px;
+    background: var(--color-marigold-soft);
+    color: var(--color-ink);
+    padding: 0.05rem 0.55rem;
+    font-weight: 600;
+  }
+
+  @media (prefers-reduced-motion: no-preference) {
+    .ticket {
+      transition: transform 240ms var(--ease-out-expo);
+    }
+    .ticket:not([data-state]):hover,
+    .ticket:not([data-state]):focus-within,
+    .ticket[data-state='sold-out']:hover,
+    .ticket[data-state='sold-out']:focus-within {
+      transform: translateY(-4px);
+    }
+    /* Pulses three times, then stays still. */
+    .scarce {
+      animation: scarce-pulse 900ms var(--ease-out-expo) 3;
+    }
+  }
+  @keyframes scarce-pulse {
+    0%, 100% { transform: scale(1); }
+    35% { transform: scale(1.08); }
   }
   .ticket-body {
     background: var(--color-card);
