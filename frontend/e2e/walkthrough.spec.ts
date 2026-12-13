@@ -104,6 +104,17 @@ test('walkthrough as a user and an admin', async ({ browser, page }) => {
   await expect(festival).toContainText('₹4,998.00')
   await festival.screenshot({ path: `${SHOTS}/book-picker.png` })
   await festival.getByRole('button', { name: 'Confirm booking' }).click()
+  // The booking opens a ticket; it stays until closed, then the wallet counts it
+  const ticket = page.getByRole('dialog', { name: 'Sunburn Arena' })
+  await expect(ticket).toContainText('Admit 2')
+  await expect(ticket).toContainText('₹4,998.00')
+  await expect(ticket).toContainText('Confirmed')
+  await page.waitForTimeout(600) // let the entrance settle before the picture
+  await page.screenshot({ path: `${SHOTS}/ticket-dialog.png` })
+  await ticket.getByRole('button', { name: 'Add to wallet' }).click()
+  await expect(ticket).toBeHidden()
+  await expect(festival.getByRole('button', { name: 'Book' })).toBeFocused()
+  await expect(page.getByRole('link', { name: 'My bookings' })).toHaveAccessibleDescription('1 upcoming booking')
   await expect(festival.getByRole('status')).toHaveText('Booked 2 tickets.')
   await expect(festival).toContainText('1 seat left')
 
@@ -111,6 +122,10 @@ test('walkthrough as a user and an admin', async ({ browser, page }) => {
   const indie = card(page, 'Indie Night at antiSOCIAL')
   await indie.getByRole('button', { name: 'Book' }).click()
   await indie.getByRole('button', { name: 'Confirm booking' }).click()
+  await expect(page.getByRole('dialog', { name: 'Indie Night at antiSOCIAL' })).toBeVisible()
+  await page.keyboard.press('Escape') // Escape closes the ticket too
+  await expect(page.getByRole('dialog')).toBeHidden()
+  await expect(page.getByRole('link', { name: 'My bookings' })).toHaveAccessibleDescription('2 upcoming bookings')
   await expect(indie).toContainText('Sold out')
   await expect(indie.getByRole('button', { name: 'Book' })).toBeDisabled()
   await page.screenshot({ path: `${SHOTS}/events-user.png`, fullPage: true })

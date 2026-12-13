@@ -45,6 +45,10 @@ test('a new user registers, logs in, searches, books and cancels', async ({ page
   const chess = card(page, 'Chennai Rapid Chess Open')
   await chess.getByRole('button', { name: 'Book' }).click()
   await chess.getByRole('button', { name: 'Confirm booking' }).click()
+  const ticket = page.getByRole('dialog', { name: 'Chennai Rapid Chess Open' })
+  await expect(ticket).toContainText('Confirmed')
+  await ticket.getByRole('button', { name: 'Add to wallet' }).click()
+  await expect(ticket).toBeHidden()
   await expect(chess.getByRole('status')).toHaveText('Booked 1 ticket.')
 
   await page.goto('/bookings') // a deep link, loaded fresh from the server
