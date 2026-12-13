@@ -102,6 +102,31 @@ describe('my bookings', () => {
     expect(cancels().map(([url]) => String(url))).toEqual(['/api/bookings/9/cancel'])
   })
 
+  test('a cancelled booking is stamped VOID for the eye only; a confirmed one is not', async () => {
+    stubFetch(
+      json(200, [
+        booking(),
+        booking({ id: 10, status: 'CANCELLED', cancelledAt: '2027-01-06T00:00:00Z', event: { ...booking().event, id: 8, name: 'Jazz Night' } }),
+      ]),
+    )
+    show()
+
+    expect(within(await item('Jazz Night')).getByText('VOID')).toHaveAttribute('aria-hidden', 'true')
+    expect(within(await item('Coldplay Live')).queryByText('VOID')).not.toBeInTheDocument()
+  })
+
+  test('cancelling stamps the booking VOID and still says the seats are released', async () => {
+    stubFetch(json(200, [booking()]), json(200, booking({ status: 'CANCELLED', cancelledAt: '2027-01-10T10:00:00Z' })))
+    show()
+    const row = await item('Coldplay Live')
+
+    await userEvent.click(within(row).getByRole('button', { name: 'Cancel booking' }))
+    await userEvent.click(within(row).getByRole('button', { name: 'Yes, cancel' }))
+
+    expect(await within(row).findByText('VOID')).toBeInTheDocument()
+    expect(within(row).getByRole('status')).toHaveTextContent('Your 2 tickets are released.')
+  })
+
   test('a refusal is shown with its code', async () => {
     stubFetch(json(200, [booking()]), problem(409, 'BOOKING_ALREADY_CANCELLED', 'This booking is already cancelled.'))
     show()
