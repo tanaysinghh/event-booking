@@ -35,6 +35,16 @@ test('the picker previews the ticket: Admit N and the exact total', async () => 
   expect(preview).toHaveTextContent('₹4,498.50')
 })
 
+test('opening the picker moves focus to the quantity, not back to the page', async () => {
+  stubFetch(json(200, page([event()])))
+  show()
+  const ticket = await screen.findByRole('article', { name: 'Coldplay Live' })
+
+  await userEvent.click(within(ticket).getByRole('button', { name: 'Book' }))
+
+  expect(within(ticket).getByLabelText('Tickets')).toHaveFocus()
+})
+
 test('a successful booking opens a ticket built from the booking response', async () => {
   stubFetch(json(200, page([event()])), json(201, booking({ id: 31, tickets: 3, totalPrice: 4498.5 })))
   show()
