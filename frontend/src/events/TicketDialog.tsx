@@ -65,6 +65,7 @@ export function TicketDialog({ booking, category, onClosed }: Props) {
     <dialog
       ref={dialogRef}
       aria-labelledby={titleId}
+      aria-describedby={`${titleId}-what`}
       className="ticket-dialog"
       onCancel={(e) => {
         e.preventDefault()
@@ -80,7 +81,9 @@ export function TicketDialog({ booking, category, onClosed }: Props) {
     >
       <div ref={panelRef} className="ticket dialog-ticket" data-category={category.toLowerCase()}>
         <div className="ticket-stub dialog-stub flex items-baseline justify-between gap-3 px-6 py-4">
-          <span className="text-sm font-semibold uppercase tracking-wide">Booking confirmed</span>
+          <span id={`${titleId}-what`} className="text-sm font-semibold uppercase tracking-wide">
+            Booking confirmed
+          </span>
           <span className="font-display text-2xl">Admit {booking.tickets}</span>
         </div>
         <div className="space-y-4 px-6 pb-2 pt-7">
