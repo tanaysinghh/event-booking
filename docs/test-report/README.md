@@ -1,12 +1,12 @@
 # Test report
 
-A snapshot taken on 13 Dec 2026 from the code at commit `e39e830`. CI runs the same suites on every push: see the [Actions tab](https://github.com/tanaysinghh/event-booking/actions/workflows/ci.yml), where each run uploads these reports as artifacts.
+A snapshot taken on 13 Dec 2026. The frontend figures come from the Phase 5 branch `ui-revamp` at commit `2c6fc52`; the backend has not changed since commit `e39e830`, where its figures were taken. CI runs the same suites on every push: see the [Actions tab](https://github.com/tanaysinghh/event-booking/actions/workflows/ci.yml), where each run uploads these reports as artifacts.
 
 | Suite | Tool | Tests | Result | Coverage |
 |---|---|---|---|---|
 | Backend unit (`*Test`) | JUnit Jupiter 6, Mockito, AssertJ (Surefire) | 33 | 33 passed, 0 skipped | combined with integration below |
 | Backend integration (`*IT`) | Spring Boot test, Testcontainers PostgreSQL 17 (Failsafe) | 138 | 138 passed, 0 skipped | **lines 99.2%** (504/508), branches 88.3% (106/120), instructions 99.1% |
-| Frontend unit and component | Vitest 5, React Testing Library, jsdom | 80 in 15 files | 80 passed, 0 skipped | **lines 98.75%** (396/401), statements 97.37%, branches 92.78%, functions 95.97% |
+| Frontend unit and component | Vitest 5, React Testing Library, jsdom | 101 in 19 files | 101 passed, 0 skipped | **lines 98.59%** (490/497), statements 97.36%, branches 92.89%, functions 96.06% |
 | End to end | Playwright 1.66, Chromium, against the running app on an empty database | 4 | 4 passed, 0 skipped | n/a |
 | Live smoke check | Playwright against the deployed demo | 2 | 2 passed | n/a |
 
@@ -33,20 +33,23 @@ GitHub shows HTML files as source, so clone the repository and open them in a br
 
   | File | Tests | | File | Tests |
   |---|---|---|---|---|
-  | `auth/auth.test.tsx` | 13 | | `events/Search.test.tsx` | 4 |
+  | `auth/auth.test.tsx` | 13 | | `lib/bookingRules.test.ts` | 5 |
   | `admin/AdminActions.test.tsx` | 11 | | `events/EventsPage.test.tsx` | 4 |
-  | `api/client.test.ts` | 10 | | `lib/money.test.ts` | 4 |
-  | `bookings/MyBookingsPage.test.tsx` | 6 | | `events/Polish.test.tsx` | 3 |
+  | `api/client.test.ts` | 10 | | `events/Search.test.tsx` | 4 |
+  | `bookings/MyBookingsPage.test.tsx` | 8 | | `lib/money.test.ts` | 4 |
+  | `events/TicketDialog.test.tsx` | 7 | | `events/Polish.test.tsx` | 3 |
+  | `lib/time.test.ts` | 7 | | `events/TicketCard.test.tsx` | 3 |
   | `events/BookTickets.test.tsx` | 6 | | `App.test.tsx` | 2 |
-  | `admin/NewEventPage.test.tsx` | 5 | | `components/ConfirmAction.test.tsx` | 1 |
-  | `lib/bookingRules.test.ts` | 5 | | `viteConfig.test.ts` | 1 |
-  | `lib/time.test.ts` | 5 | | | |
+  | `wallet/Wallet.test.tsx` | 6 | | `components/ConfirmAction.test.tsx` | 1 |
+  | `admin/NewEventPage.test.tsx` | 5 | | `components/LoadState.test.tsx` | 1 |
+  | | | | `viteConfig.test.ts` | 1 |
 
 - **End to end** (`frontend/e2e/walkthrough.spec.ts`):
-  - **Walkthrough:** register; a wrong password; the admin creates four events; search; book two tickets; sell out an event; My Bookings; cancel; edit; add seats; a refused delete and a successful one.
+  - **Walkthrough:** register; a wrong password; the admin creates four events; search; book two tickets, check the ticket that opens and close it with Add to wallet (focus back on Book, wallet count 1); sell out an event and close its ticket with Escape (count 2); My Bookings; cancel; edit; add seats; a refused delete and a successful one.
+  - **Screenshots** are taken with animations run to their end state, so they show settled screens.
   - **Width checks:** every screen at 360, 768 and 1280 px, checking that nothing scrolls sideways.
   - **In CI:** the job fails if any test is skipped or none ran.
-- **Live smoke check** (`frontend/e2e-live/live-check.spec.ts`): the same journeys against the deployed site, as a new user and as the demo admin, cleaning up after itself.
+- **Live smoke check** (`frontend/e2e-live/live-check.spec.ts`): the same journeys against the deployed site, as a new user and as the demo admin, cleaning up after itself. It closes the ticket after booking.
 
 ## How to reproduce
 

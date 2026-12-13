@@ -384,6 +384,38 @@ The candidate's review of the Phase 1 plan found these problems. Each is fixed i
 - **Scrubbed:** absolute local paths in `coverage-summary.json` were made repository-relative, and JaCoCo's session page (which records the host name) was left out.
 - **Kept from `.gitignore`:** the root ignore rule `coverage/` was anchored to `/frontend/coverage/`, so the snapshot is not dropped.
 
+## D-23 UI revamp: refining the box office ticket (Phase 5)
+
+- **Scope:** UI and interaction only, on branch `ui-revamp`, merged with `--no-ff`. No endpoint, data, API or backend change; `SPEC.md` is unchanged and every U rule still holds. The fonts (Righteous, Poppins) are unchanged.
+- **How it was chosen:** ui-ux-pro-max's colour search for ticketing returned the same generic dark navy D-19 had already rejected, so only its rule (an event colour per theme, green for available, red for sold out) was kept. Impeccable ran one short shape pass (Operate mode: refine the pinned D-19 direction, do not replace it), then animate, delight and bolder, then an audit and polish. Its detector found nothing in the changed files.
+- **Category accents:** one fill per category under ink text: concert `#F5B700` (the old marigold), conference `#5EC8E5`, sports `#FF8A5B`, theatre `#D3A6F2`, other `#8DD7A0`. Ink on each is 7.7:1 or more; the category chips use a 35% tint (13.4:1 or more). Every new text pair passes AA: the lowest is the existing green "N seats left" at 4.93:1.
+- **Ticket cards:**
+  - Half-circle notches where the tear line meets the edge. The stub's breakpoint now matches the cards' `sm:flex-row` (640 px); from 640 to 767 px the dashed line had run along the wrong edge.
+  - A lift of 4 px on hover and on focus-within (transform only), with none when reduced motion is requested. Nothing exists only on hover.
+  - A SOLD OUT corner ribbon, hidden from screen readers. The disabled Book button keeps its visible "Sold out" reason, so D-21's "said once" still holds for what a screen reader hears; the ribbon is a deliberate visual repeat that the brief asked for.
+  - "Only N left" at 10 seats or fewer, in a marigold pill that pulses three times and then stays still.
+  - "Starts in 3d 4h" from `startsAt` and the browser clock. It only shapes text; the server still decides B4.
+  - A started event, and a booking whose event has started, lose their colour, shadow and lift.
+  - No seats meter: the data has no total capacity.
+- **The booking moment:**
+  - The Admit-N picker shows a stub preview with the exact total, and its quantity field takes focus when it opens. Before this, focus fell to the page body, a Phase 3 gap the audit found.
+  - A successful booking opens a native `<dialog>` with `showModal()`, portalled to `<body>`. Native, because the top layer, the inert page, focus containment and Escape come free, with no dependency. It is built only from the booking response: event, venue, local date, tickets, total, `#id` and status. It is named by the event and described by "Booking confirmed". A refused booking opens nothing. The inline "Booked N tickets." message stays.
+  - The barcode is SVG bars seeded by the booking id: decorative, `aria-hidden`, encoding nothing.
+  - The dialog never closes by itself. Add to wallet or Escape closes it, and it shrinks into the My bookings link through the Web Animations API (one translate-and-scale keyframe pair with opacity). Focus returns to Book, or to the confirmation once Book is disabled. With reduced motion it fades for 160 ms.
+  - **No animation library:** one keyframe pair and a few CSS keyframes did not justify one. The whole phase adds about 4.3 kB gzipped (JS 96.02 → 98.53 kB, CSS 5.39 → 7.15 kB) and no dependency.
+- **Wallet count:** a `WalletProvider` inside `AppShell` asks `GET /api/bookings/me` when the shell mounts, and again after each booking and cancellation. It counts the bookings that `canCancel` accepts: confirmed, with an event that has not started. A request counter drops stale answers, and any failure, including an unexpected body, leaves the count empty and the page working. The link keeps its name "My bookings"; the count is its accessible description ("2 upcoming bookings") and an `aria-hidden` badge that pops when the count changes or a ticket lands.
+- **My bookings:** a plain `<ul role="list">` (Safari drops list semantics once `list-style` is none) inside a dark wallet with stitched edges. Order and controls are unchanged. A cancelled booking is greyed and stamped VOID (`aria-hidden`, opaque so it covers the stub's date, which the body repeats). The stamp lands once, and only when the cancel happens on that page. The seats-released message is unchanged.
+- **Loading, entrance, empty, header:** loading shows four skeleton tickets, hidden from screen readers, behind a visually hidden `role=status` label. Lists rise in 45 ms apart, capped at 270 ms. Empty states are a dashed ticket outline with an icon, with the copy unchanged. The header has a larger brand and a static perforated edge.
+- **Motion rules:** only transform and opacity animate. With reduced motion: fades or nothing; the lift, stagger, pulse and skeleton shimmer stop. Walkthrough screenshots use Playwright's `animations: 'disabled'`, so they show settled screens.
+- **Tests:** new behaviour went test → feat (→ refactor). jsdom lacks modal dialogs, `matchMedia` and Web Animations: `setup.ts` stands in for `showModal`/`close`, and the motion tests stub the other two. The wallet tests use a small in-memory fake API. The header's extra request would have shifted the ordered stubs in older tests that render the shell, so admin tests use `stubShellFetch` (it answers that request outside their sequence), and the one My Bookings test that counted calls now checks the POST itself. No assertion was weakened. The walkthrough and live check close the ticket.
+- **Review (`/review`) and audit:** the review asked for the dialog's description and `role="list"`; both were fixed test-first. Mutation checks (removing the reduced-motion branch, or the focus return) each turned tests red.
+- **Cut:** nothing from slices 0 to 4. As the brief said, toasts, route transitions, filter animations, card expansion, a fanned wallet, a tear animation and admin slide-overs were not built. The admin screens only picked up the new colours. Two small things were dropped after looking: notches on the dialog (they read as bumps against the backdrop) and on the empty state.
+- **Known limits:**
+  - The header is not sticky, so a ticket closed while the page is scrolled flies out of the top of the window towards the off-screen link.
+  - Lint shows 7 warnings, all of kinds deferred since D-21: `Date` read during render, fast-refresh notes on files that export a hook, and `useLoader`.
+  - The CI **backend** job failed twice on this branch (runs 13 and 15) although the branch does not touch the backend; the next runs passed and a local `./mvnw verify` passed. The logs need a GitHub sign-in, so the cause is not diagnosed.
+  - The first two red steps were pushed and their CI runs failed as expected; later red steps were pushed together with their green step.
+
 ---
 
 ### Sources checked

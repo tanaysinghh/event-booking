@@ -36,14 +36,14 @@
             <div class='fl pad1y space-right2'>
                 <span class="strong">100% </span>
                 <span class="quiet">Statements</span>
-                <span class='fraction'>5/5</span>
+                <span class='fraction'>9/9</span>
             </div>
         
             
             <div class='fl pad1y space-right2'>
                 <span class="strong">100% </span>
                 <span class="quiet">Branches</span>
-                <span class='fraction'>4/4</span>
+                <span class='fraction'>19/19</span>
             </div>
         
             
@@ -57,7 +57,7 @@
             <div class='fl pad1y space-right2'>
                 <span class="strong">100% </span>
                 <span class="quiet">Lines</span>
-                <span class='fraction'>4/4</span>
+                <span class='fraction'>8/8</span>
             </div>
         
             
@@ -124,19 +124,57 @@
 <a name='L48'></a><a href='#L48'>48</a>
 <a name='L49'></a><a href='#L49'>49</a>
 <a name='L50'></a><a href='#L50'>50</a>
-<a name='L51'></a><a href='#L51'>51</a></td><td class="line-coverage quiet"><span class="cline-any cline-neutral">&nbsp;</span>
+<a name='L51'></a><a href='#L51'>51</a>
+<a name='L52'></a><a href='#L52'>52</a>
+<a name='L53'></a><a href='#L53'>53</a>
+<a name='L54'></a><a href='#L54'>54</a>
+<a name='L55'></a><a href='#L55'>55</a>
+<a name='L56'></a><a href='#L56'>56</a>
+<a name='L57'></a><a href='#L57'>57</a>
+<a name='L58'></a><a href='#L58'>58</a>
+<a name='L59'></a><a href='#L59'>59</a>
+<a name='L60'></a><a href='#L60'>60</a>
+<a name='L61'></a><a href='#L61'>61</a>
+<a name='L62'></a><a href='#L62'>62</a>
+<a name='L63'></a><a href='#L63'>63</a>
+<a name='L64'></a><a href='#L64'>64</a>
+<a name='L65'></a><a href='#L65'>65</a>
+<a name='L66'></a><a href='#L66'>66</a>
+<a name='L67'></a><a href='#L67'>67</a>
+<a name='L68'></a><a href='#L68'>68</a>
+<a name='L69'></a><a href='#L69'>69</a>
+<a name='L70'></a><a href='#L70'>70</a></td><td class="line-coverage quiet"><span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
-<span class="cline-any cline-yes">39x</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-yes">11x</span>
+<span class="cline-any cline-yes">61x</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
-<span class="cline-any cline-yes">42x</span>
-<span class="cline-any cline-yes">42x</span>
-<span class="cline-any cline-yes">42x</span>
+<span class="cline-any cline-yes">65x</span>
+<span class="cline-any cline-yes">65x</span>
+<span class="cline-any cline-yes">65x</span>
+<span class="cline-any cline-yes">65x</span>
+<span class="cline-any cline-yes">65x</span>
+<span class="cline-any cline-yes">65x</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
@@ -178,16 +216,31 @@
 import { useId, type ReactNode } from 'react'
 import type { Event } from '../api/types'
 import { formatInr, toPaise } from '../lib/money'
-import { dateStub, formatDateTime } from '../lib/time'
+import { dateStub, formatDateTime, startsIn } from '../lib/time'
 &nbsp;
-const seatsLabel = (seats: number) =&gt; `${seats} ${seats === 1 ? 'seat' : 'seats'} left`
+// Ten or fewer seats is the point where people should hurry (D-23).
+export const SCARCE_SEATS = 10
+const seatsLabel = (seats: number) =&gt; `${seats &lt;= SCARCE_SEATS ? 'Only ' : ''}${seats} ${seats === 1 ? 'seat' : 'seats'} left`
 &nbsp;
 /** An event drawn as a ticket: date stub, tear line, details (D-19). */
 export function EventCard({ event, children, admin }: { event: Event; children?: ReactNode; admin?: ReactNode }) {
   const titleId = useId()
   const stub = dateStub(event.startsAt)
+  const countdown = startsIn(event.startsAt, new Date())
+  const soldOut = event.seatsAvailable &lt;= 0
+  const state = countdown === null ? 'started' : soldOut ? 'sold-out' : undefined
   return (
-    &lt;article aria-labelledby={titleId} className="ticket flex flex-col sm:flex-row"&gt;
+    &lt;article
+      aria-labelledby={titleId}
+      data-category={event.category.toLowerCase()}
+      data-state={state}
+      className="ticket flex flex-col sm:flex-row"
+    &gt;
+      {state === 'sold-out' &amp;&amp; (
+        &lt;span className="ticket-ribbon" aria-hidden="true"&gt;
+          SOLD OUT
+        &lt;/span&gt;
+      )}
       &lt;div className="ticket-stub flex items-center gap-3 px-5 py-3 sm:w-28 sm:flex-col sm:justify-center sm:gap-0 sm:py-5" aria-hidden="true"&gt;
         &lt;span className="text-sm font-semibold uppercase tracking-wide"&gt;{stub.weekday}&lt;/span&gt;
         &lt;span className="font-display text-4xl leading-none sm:my-1"&gt;{stub.day}&lt;/span&gt;
@@ -195,12 +248,12 @@ export function EventCard({ event, children, admin }: { event: Event; children?:
       &lt;/div&gt;
       &lt;div className="flex flex-1 flex-col gap-3 p-5"&gt;
         &lt;div className="flex flex-wrap items-center gap-2"&gt;
-          &lt;span className="rounded-full bg-paper-deep px-2.5 py-0.5 text-xs font-semibold capitalize"&gt;
+          &lt;span className="cat-chip rounded-full px-2.5 py-0.5 text-xs font-semibold capitalize"&gt;
             {event.category.toLowerCase()}
           &lt;/span&gt;
           &lt;code className="code-chip bg-paper-deep"&gt;{event.code}&lt;/code&gt;
         &lt;/div&gt;
-        &lt;h2 id={titleId} className="font-display text-2xl leading-tight"&gt;
+        &lt;h2 id={titleId} className={`font-display text-2xl leading-tight ${state === 'sold-out' ? 'pr-12' : ''}`}&gt;
           {event.name}
         &lt;/h2&gt;
         &lt;ul className="space-y-1 text-sm text-ink-soft"&gt;
@@ -210,12 +263,16 @@ export function EventCard({ event, children, admin }: { event: Event; children?:
           &lt;li className="flex items-center gap-2"&gt;
             &lt;Clock size={18} aria-hidden="true" /&gt; &lt;time dateTime={event.startsAt}&gt;{formatDateTime(event.startsAt)}&lt;/time&gt;
           &lt;/li&gt;
+          {countdown &amp;&amp; &lt;li className="pl-[26px] font-semibold text-ink"&gt;{countdown}&lt;/li&gt;}
         &lt;/ul&gt;
         &lt;div className="mt-auto flex flex-wrap items-end justify-between gap-3 border-t border-dashed border-line pt-3"&gt;
           &lt;p&gt;
             &lt;span className="price block text-2xl font-semibold"&gt;{formatInr(toPaise(event.ticketPrice))}&lt;/span&gt;
             {/* Sold out is said once, beside the disabled Book button. */}
-            {event.seatsAvailable &gt; 0 &amp;&amp; &lt;span className="text-sm font-medium text-success"&gt;{seatsLabel(event.seatsAvailable)}&lt;/span&gt;}
+            {event.seatsAvailable &gt; SCARCE_SEATS &amp;&amp; &lt;span className="text-sm font-medium text-success"&gt;{seatsLabel(event.seatsAvailable)}&lt;/span&gt;}
+            {event.seatsAvailable &gt; 0 &amp;&amp; event.seatsAvailable &lt;= SCARCE_SEATS &amp;&amp; (
+              &lt;span className="scarce text-sm"&gt;{seatsLabel(event.seatsAvailable)}&lt;/span&gt;
+            )}
           &lt;/p&gt;
           {children}
         &lt;/div&gt;
@@ -231,7 +288,7 @@ export function EventCard({ event, children, admin }: { event: Event; children?:
             <div class='footer quiet pad2 space-top1 center small'>
                 Code coverage generated by
                 <a href="https://vitest.dev/" target="_blank" rel="noopener noreferrer">Vitest</a>
-                at 2026-12-12T19:05:04.936Z
+                at 2026-12-13T08:57:38.897Z
             </div>
         <script src="../../prettify.js"></script>
         <script>
