@@ -22,17 +22,19 @@ export function MyBookingsPage() {
             </Link>
           </Empty>
         ) : (
-          <div className="grid gap-5 lg:grid-cols-2">
+          // The wallet: a plain list of tickets, newest first, every control in view.
+          <ul className="wallet">
             {state.data.map((booking) => (
-              <BookingItem
-                key={booking.id}
-                booking={booking}
-                onChange={(updated) =>
-                  setState((s) => (s.status === 'ready' ? { ...s, data: s.data.map((b) => (b.id === updated.id ? updated : b)) } : s))
-                }
-              />
+              <li key={booking.id}>
+                <BookingItem
+                  booking={booking}
+                  onChange={(updated) =>
+                    setState((s) => (s.status === 'ready' ? { ...s, data: s.data.map((b) => (b.id === updated.id ? updated : b)) } : s))
+                  }
+                />
+              </li>
             ))}
-          </div>
+          </ul>
         ))}
     </section>
   )

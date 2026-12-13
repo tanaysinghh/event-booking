@@ -108,6 +108,65 @@
     color: var(--color-ink-soft);
   }
 
+  /* A voided ticket: greyed like a used one, with a dashed edge. */
+  .ticket[data-state='void'] {
+    border-style: dashed;
+    box-shadow: none;
+  }
+  .ticket[data-state='void'] .ticket-stub {
+    background: var(--color-paper-deep);
+    color: var(--color-ink-soft);
+  }
+  .ticket[data-state='void'] h2 {
+    color: var(--color-ink-soft);
+  }
+  .void-stamp {
+    position: absolute;
+    inset: 0 1rem 0 auto;
+    margin: auto 0;
+    height: fit-content;
+    transform: rotate(-14deg);
+    border: 3px solid var(--color-danger);
+    border-radius: 8px;
+    /* Opaque, so it covers the date beneath instead of tangling with it (the date is in the body too). */
+    background: var(--color-paper-deep);
+    color: var(--color-danger);
+    padding: 0.05rem 0.4rem 0.05rem 0.6rem;
+    font-family: var(--font-display);
+    font-size: 1.375rem;
+    letter-spacing: 0.18em;
+    pointer-events: none;
+  }
+  @media (min-width: 640px) {
+    .void-stamp {
+      inset: 0;
+      margin: auto;
+      width: fit-content;
+      font-size: 1.125rem;
+    }
+  }
+
+  /* My bookings: tickets kept in a dark wallet with stitched edges. */
+  .wallet {
+    display: grid;
+    gap: 1rem;
+    max-width: 52rem;
+    border-radius: 24px;
+    background: var(--color-ink);
+    outline: 2px dashed rgb(250 246 238 / 0.3);
+    outline-offset: -9px;
+    padding: 1.25rem;
+  }
+  @media (min-width: 640px) {
+    .wallet {
+      padding: 1.75rem;
+    }
+  }
+  .wallet .ticket-stub::before,
+  .wallet .ticket-stub::after {
+    background: var(--color-ink);
+  }
+
   .ticket-ribbon {
     position: absolute;
     /* Centred on the corner's diagonal, so the whole label shows. */
@@ -146,10 +205,22 @@
     .ticket[data-state='sold-out']:focus-within {
       transform: translateY(-4px);
     }
+    .void-stamp-land {
+      animation: stamp-land 460ms var(--ease-out-expo);
+    }
     /* Pulses three times, then stays still. */
     .scarce {
       animation: scarce-pulse 900ms var(--ease-out-expo) 3;
     }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .void-stamp-land {
+      animation: fade-in 160ms ease-out;
+    }
+  }
+  @keyframes stamp-land {
+    from { opacity: 0; transform: rotate(-14deg) scale(2.4); }
+    to { opacity: 1; transform: rotate(-14deg) scale(1); }
   }
   @keyframes scarce-pulse {
     0%, 100% { transform: scale(1); }
