@@ -1,5 +1,5 @@
 import { SignOut, Ticket, UserCircle, Wallet as WalletIcon } from '@phosphor-icons/react'
-import { useId } from 'react'
+import { useEffect, useId, useRef } from 'react'
 import { NavLink, Outlet } from 'react-router'
 import { useAuth } from '../auth/AuthContext'
 import { useWallet, WalletProvider } from '../wallet/WalletContext'
@@ -19,12 +19,14 @@ function Shell() {
   const { session, logout } = useAuth()
   const { count, target, landings } = useWallet()
   const walletId = useId()
+  const headerRef = useRef<HTMLElement>(null)
+  useStickyHeaderOffset(headerRef)
   return (
     <div className="min-h-dvh">
       <a href="#main" className="sr-only focus:not-sr-only focus:absolute focus:left-4 focus:top-4 focus:z-50 focus:rounded focus:bg-card focus:p-2">
         Skip to content
       </a>
-      <header className="site-header bg-marigold">
+      <header ref={headerRef} className="site-header bg-marigold">
         {/* Phone: brand and account on one row, the section links below. Wider: one row. */}
         <nav aria-label="Main" className="mx-auto flex max-w-6xl flex-wrap items-center gap-x-3 gap-y-1 px-4 py-2">
           <NavLink to="/" className="mr-auto flex min-h-11 items-center gap-2 font-display text-2xl">
@@ -72,4 +74,20 @@ function Shell() {
       </main>
     </div>
   )
+}
+
+// The header is sticky and wraps to two rows on phones. Publishing its height lets
+// scroll-padding keep whatever Tab scrolls to below it, not hidden under it.
+function useStickyHeaderOffset(headerRef: React.RefObject<HTMLElement | null>) {
+  useEffect(() => {
+    const header = headerRef.current
+    if (!header || typeof ResizeObserver === 'undefined') return
+    const root = document.documentElement
+    const observer = new ResizeObserver(() => root.style.setProperty('--header-height', `${header.offsetHeight}px`))
+    observer.observe(header)
+    return () => {
+      observer.disconnect()
+      root.style.removeProperty('--header-height')
+    }
+  }, [headerRef])
 }
