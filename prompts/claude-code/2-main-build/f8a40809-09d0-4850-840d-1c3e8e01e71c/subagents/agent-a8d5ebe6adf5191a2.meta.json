@@ -1,0 +1,1 @@
+{"agentType":"web-fetch","isBuiltIn":true,"spawnMode":"dontAsk","description":"Fetch Spring Boot 4.2 docs facts","toolUseId":"toolu_017XhR91i1hBXzCa36cuh52y","spawnDepth":1,"requestShape":"foreground","requestNonInteractive":false,"model":"claude-haiku-5-5","modelNotNamed":true,"pickedEffortModel":"claude-opus-5-5","finished":true}
