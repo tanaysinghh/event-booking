@@ -6,7 +6,7 @@ import App from '../App'
 import { AuthProvider } from '../auth/AuthContext'
 import { saveSession } from '../auth/session'
 import { event, page } from '../test/fixtures'
-import { ADMIN, ASHA, json, problem, sessionFor, stubFetch } from '../test/utils'
+import { ADMIN, ASHA, json, problem, sessionFor, stubShellFetch } from '../test/utils'
 
 afterEach(() => vi.unstubAllGlobals())
 
@@ -31,11 +31,11 @@ async function fillValidEvent() {
   await userEvent.type(screen.getByLabelText('Seats'), '120')
 }
 
-const lastBody = (fetchMock: ReturnType<typeof stubFetch>) => JSON.parse(String(fetchMock.mock.calls.at(-1)![1]!.body))
+const lastBody = (fetchMock: ReturnType<typeof stubShellFetch>) => JSON.parse(String(fetchMock.mock.calls.at(-1)![1]!.body))
 
 describe('admin controls are hidden from normal users', () => {
   test('an admin sees the New event link; a user does not', async () => {
-    stubFetch(json(200, page([])))
+    stubShellFetch(json(200, page([])))
     const { unmount } = renderAs(ADMIN, '/')
     expect(await screen.findByRole('link', { name: 'New event' })).toBeInTheDocument()
     unmount()
@@ -46,7 +46,7 @@ describe('admin controls are hidden from normal users', () => {
   })
 
   test('a user who opens the admin page directly is sent back to the events', async () => {
-    stubFetch(json(200, page([])))
+    stubShellFetch(json(200, page([])))
     renderAs(ASHA, '/admin/events/new')
 
     expect(await screen.findByRole('heading', { name: 'Upcoming events' })).toBeInTheDocument()
@@ -56,7 +56,7 @@ describe('admin controls are hidden from normal users', () => {
 
 describe('creating an event', () => {
   test('checks every field before calling the server', async () => {
-    const fetchMock = stubFetch(json(201, event()))
+    const fetchMock = stubShellFetch(json(201, event()))
     renderAs(ADMIN, '/admin/events/new')
 
     await userEvent.type(screen.getByLabelText('Code'), 'bad code!')
@@ -74,7 +74,7 @@ describe('creating an event', () => {
   })
 
   test('sends the start time in UTC with an offset and exact numbers', async () => {
-    const fetchMock = stubFetch(json(201, event()), json(200, page([event()])))
+    const fetchMock = stubShellFetch(json(201, event()), json(200, page([event()])))
     renderAs(ADMIN, '/admin/events/new')
 
     await fillValidEvent()
@@ -95,7 +95,7 @@ describe('creating an event', () => {
   })
 
   test('a code already in use is shown next to the code with the server message and code', async () => {
-    const fetchMock = stubFetch(
+    const fetchMock = stubShellFetch(
       problem(409, 'EVENT_CODE_TAKEN', 'Another event already uses code COLDPLAY-27.', [
         { field: 'code', message: 'Another event already uses code COLDPLAY-27.' },
       ]),

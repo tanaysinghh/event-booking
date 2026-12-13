@@ -22,17 +22,20 @@ export function MyBookingsPage() {
             </Link>
           </Empty>
         ) : (
-          <div className="grid gap-5 lg:grid-cols-2">
+          // The wallet: a plain list of tickets, newest first, every control in view.
+          // role=list: Safari drops list semantics once list-style is none, as Tailwind's reset makes it.
+          <ul role="list" className="wallet stagger">
             {state.data.map((booking) => (
-              <BookingItem
-                key={booking.id}
-                booking={booking}
-                onChange={(updated) =>
-                  setState((s) => (s.status === 'ready' ? { ...s, data: s.data.map((b) => (b.id === updated.id ? updated : b)) } : s))
-                }
-              />
+              <li key={booking.id}>
+                <BookingItem
+                  booking={booking}
+                  onChange={(updated) =>
+                    setState((s) => (s.status === 'ready' ? { ...s, data: s.data.map((b) => (b.id === updated.id ? updated : b)) } : s))
+                  }
+                />
+              </li>
             ))}
-          </div>
+          </ul>
         ))}
     </section>
   )

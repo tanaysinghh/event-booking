@@ -30,4 +30,5 @@ prompts/
 | 1 Planning, 2 Backend, 3 Frontend | `f8a40809-09d0-4850-840d-1c3e8e01e71c` | Phases 2 and 3 arrived in the same session as Phase 1 (D-16). Environment, setup, research, SPEC.md, PLAN.md, the whole backend build, then the frontend. | By the developer, at the end |
 | Trailer rewrite | separate Claude Code session, 12 Dec 2026, about 20:30 IST (id known to the developer) | The one-time rewrite of co-author trailers to `noreply@anthropic.com` (D-18, commit `ff8def6`) | By the developer, at the end |
 | 4 CI, deploy, docs | `f8a40809-09d0-4850-840d-1c3e8e01e71c` (the same session again) | CI, the Vercel and Neon deployment, the seed, the test report, the README and the final checks | By the developer, at the end |
+| 5 UI revamp | `f8a40809-09d0-4850-840d-1c3e8e01e71c` (the same session again) | The visual and interaction revamp on branch `ui-revamp`, its merge and the live check (D-23) | By the developer, at the end |
 | claude.ai planning chat | (export) | Prompt planning for every phase | By the developer, at the end |

@@ -37,3 +37,15 @@ export function dateStub(iso: string) {
   const d = new Date(iso)
   return { weekday: weekday.format(d), day: day.format(d), month: month.format(d) }
 }
+
+/** "Starts in 3d 4h" until the event starts; null once it has. */
+export function startsIn(iso: string, now: Date): string | null {
+  const ms = new Date(iso).getTime() - now.getTime()
+  if (ms <= 0) return null
+  const minutes = Math.floor(ms / 60_000)
+  const days = Math.floor(minutes / 1440)
+  const hours = Math.floor((minutes % 1440) / 60)
+  if (days > 0) return `Starts in ${days}d ${hours}h`
+  if (hours > 0) return `Starts in ${hours}h ${minutes % 60}m`
+  return minutes > 0 ? `Starts in ${minutes}m` : 'Starts in under a minute'
+}

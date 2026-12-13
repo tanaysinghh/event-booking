@@ -16,6 +16,13 @@
   --color-danger-soft: #fdecec;
   --color-success: #15803d;
   --color-success-soft: #e7f5ec;
+  /* One accent per category, used as a fill under ink text (all at least 7.7:1, D-23). */
+  --color-cat-concert: #f5b700;
+  --color-cat-conference: #5ec8e5;
+  --color-cat-sports: #ff8a5b;
+  --color-cat-theatre: #d3a6f2;
+  --color-cat-other: #8dd7a0;
+  --ease-out-expo: cubic-bezier(0.16, 1, 0.3, 1);
   --font-display: 'Righteous', ui-sans-serif, system-ui, sans-serif;
   --font-sans: 'Poppins', ui-sans-serif, system-ui, sans-serif;
 }
@@ -43,6 +50,7 @@
 @layer components {
   /* A ticket: a card with notched edges where the perforation runs (the signature motif). */
   .ticket {
+    --accent: var(--color-marigold);
     position: relative;
     background: var(--color-card);
     border: 1.5px solid var(--color-ink);
@@ -50,16 +58,223 @@
     box-shadow: 0 10px 24px -12px rgb(22 22 29 / 0.35);
     overflow: hidden;
   }
+  .ticket[data-category='concert'] { --accent: var(--color-cat-concert); }
+  .ticket[data-category='conference'] { --accent: var(--color-cat-conference); }
+  .ticket[data-category='sports'] { --accent: var(--color-cat-sports); }
+  .ticket[data-category='theatre'] { --accent: var(--color-cat-theatre); }
+  .ticket[data-category='other'] { --accent: var(--color-cat-other); }
+
   .ticket-stub {
-    background: var(--color-marigold);
+    position: relative;
+    background: var(--accent);
     color: var(--color-ink);
     border-bottom: 2px dashed var(--color-ink);
   }
-  @media (min-width: 768px) {
+  /* Half-circle bites where the tear line meets the edge; the ticket's overflow clips each circle in half. */
+  .ticket-stub::before,
+  .ticket-stub::after {
+    content: '';
+    position: absolute;
+    width: 20px;
+    height: 20px;
+    border-radius: 50%;
+    background: var(--color-paper);
+    border: 1.5px solid var(--color-ink);
+    bottom: -11px;
+  }
+  .ticket-stub::before { left: -10px; }
+  .ticket-stub::after { right: -10px; }
+  /* Same breakpoint as the cards' sm:flex-row, where the stub moves to the side. */
+  @media (min-width: 640px) {
     .ticket-stub {
       border-bottom: 0;
       border-right: 2px dashed var(--color-ink);
     }
+    .ticket-stub::before { left: auto; right: -11px; top: -10px; bottom: auto; }
+    .ticket-stub::after { right: -11px; bottom: -10px; }
+  }
+  .cat-chip {
+    background: color-mix(in srgb, var(--accent) 35%, white);
+  }
+
+  /* An event that has started: the stub loses its colour and the card stops lifting. */
+  .ticket[data-state='started'] {
+    border-style: dashed;
+    box-shadow: none;
+  }
+  .ticket[data-state='started'] .ticket-stub,
+  .ticket[data-state='started'] .cat-chip {
+    background: var(--color-paper-deep);
+    color: var(--color-ink-soft);
+  }
+
+  /* A voided ticket: greyed like a used one, with a dashed edge. */
+  .ticket[data-state='void'] {
+    border-style: dashed;
+    box-shadow: none;
+  }
+  .ticket[data-state='void'] .ticket-stub {
+    background: var(--color-paper-deep);
+    color: var(--color-ink-soft);
+  }
+  .ticket[data-state='void'] h2 {
+    color: var(--color-ink-soft);
+  }
+  .void-stamp {
+    position: absolute;
+    inset: 0 1rem 0 auto;
+    margin: auto 0;
+    height: fit-content;
+    transform: rotate(-14deg);
+    border: 3px solid var(--color-danger);
+    border-radius: 8px;
+    /* Opaque, so it covers the date beneath instead of tangling with it (the date is in the body too). */
+    background: var(--color-paper-deep);
+    color: var(--color-danger);
+    padding: 0.05rem 0.4rem 0.05rem 0.6rem;
+    font-family: var(--font-display);
+    font-size: 1.375rem;
+    letter-spacing: 0.18em;
+    pointer-events: none;
+  }
+  @media (min-width: 640px) {
+    .void-stamp {
+      inset: 0;
+      margin: auto;
+      width: fit-content;
+      font-size: 1.125rem;
+    }
+  }
+
+  /* The header's lower edge is a perforation: an ink rule with half-holes punched along it. */
+  .site-header {
+    position: relative;
+    border-bottom: 3px solid var(--color-ink);
+  }
+  .site-header::after {
+    content: '';
+    position: absolute;
+    inset: auto 0 -7px;
+    height: 7px;
+    background: radial-gradient(circle at 50% 0, var(--color-ink) 4px, transparent 4.5px) 0 0 / 18px 7px repeat-x;
+    pointer-events: none;
+  }
+
+  .skeleton {
+    box-shadow: none;
+  }
+  .skeleton .ticket-stub {
+    background: var(--color-paper-deep);
+  }
+  .skeleton-bar {
+    border-radius: 999px;
+    background: var(--color-paper-deep);
+  }
+
+  .empty-ticket {
+    border: 2px dashed var(--color-ink-soft);
+    border-radius: 16px;
+    background: var(--color-card);
+  }
+
+  /* My bookings: tickets kept in a dark wallet with stitched edges. */
+  .wallet {
+    display: grid;
+    gap: 1rem;
+    max-width: 52rem;
+    border-radius: 24px;
+    background: var(--color-ink);
+    outline: 2px dashed rgb(250 246 238 / 0.3);
+    outline-offset: -9px;
+    padding: 1.25rem;
+  }
+  @media (min-width: 640px) {
+    .wallet {
+      padding: 1.75rem;
+    }
+  }
+  .wallet .ticket-stub::before,
+  .wallet .ticket-stub::after {
+    background: var(--color-ink);
+  }
+
+  .ticket-ribbon {
+    position: absolute;
+    /* Centred on the corner's diagonal, so the whole label shows. */
+    top: 34px;
+    right: -48px;
+    z-index: 1;
+    width: 190px;
+    transform: rotate(45deg);
+    border-block: 1.5px solid var(--color-ink);
+    background: var(--color-danger);
+    color: white;
+    padding: 0.3rem 0;
+    text-align: center;
+    font-family: var(--font-display);
+    font-size: 0.8125rem;
+    letter-spacing: 0.14em;
+    pointer-events: none;
+  }
+
+  .scarce {
+    display: inline-block;
+    border-radius: 999px;
+    background: var(--color-marigold-soft);
+    color: var(--color-ink);
+    padding: 0.05rem 0.55rem;
+    font-weight: 600;
+  }
+
+  @media (prefers-reduced-motion: no-preference) {
+    .ticket {
+      transition: transform 240ms var(--ease-out-expo);
+    }
+    .ticket:not([data-state]):hover,
+    .ticket:not([data-state]):focus-within,
+    .ticket[data-state='sold-out']:hover,
+    .ticket[data-state='sold-out']:focus-within {
+      transform: translateY(-4px);
+    }
+    .void-stamp-land {
+      animation: stamp-land 460ms var(--ease-out-expo);
+    }
+    .skeleton-bar {
+      animation: skeleton-pulse 1.4s ease-in-out infinite;
+    }
+    /* Lists rise in one after another; backwards fill, so the hover lift works once they land. */
+    .stagger > * {
+      animation: rise-in 520ms var(--ease-out-expo) backwards;
+    }
+    .stagger > :nth-child(2) { animation-delay: 45ms; }
+    .stagger > :nth-child(3) { animation-delay: 90ms; }
+    .stagger > :nth-child(4) { animation-delay: 135ms; }
+    .stagger > :nth-child(5) { animation-delay: 180ms; }
+    .stagger > :nth-child(6) { animation-delay: 225ms; }
+    .stagger > :nth-child(n + 7) { animation-delay: 270ms; }
+    /* Pulses three times, then stays still. */
+    .scarce {
+      animation: scarce-pulse 900ms var(--ease-out-expo) 3;
+    }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .void-stamp-land {
+      animation: fade-in 160ms ease-out;
+    }
+  }
+  @keyframes rise-in {
+    from { opacity: 0; transform: translateY(14px); }
+  }
+  @keyframes skeleton-pulse {
+    50% { opacity: 0.45; }
+  }
+  @keyframes stamp-land {
+    from { opacity: 0; transform: rotate(-14deg) scale(2.4); }
+    to { opacity: 1; transform: rotate(-14deg) scale(1); }
+  }
+  @keyframes scarce-pulse {
+    0%, 100% { transform: scale(1); }
+    35% { transform: scale(1.08); }
   }
   .ticket-body {
     background: var(--color-card);
@@ -195,6 +410,129 @@
 
   .price {
     font-variant-numeric: tabular-nums;
+  }
+
+  .wallet-badge {
+    display: inline-grid;
+    min-width: 1.375rem;
+    height: 1.375rem;
+    place-items: center;
+    border-radius: 999px;
+    background: var(--color-indigo);
+    box-shadow: 0 0 0 2px var(--color-marigold);
+    color: white;
+    padding: 0 0.35rem;
+    font-size: 0.75rem;
+    font-weight: 700;
+    font-variant-numeric: tabular-nums;
+  }
+
+  /* The picker's preview: a small stub with the quantity and the exact total. */
+  .stub-preview {
+    display: inline-flex;
+    align-items: stretch;
+    overflow: hidden;
+    border: 1.5px solid var(--color-ink);
+    border-radius: 10px;
+    background: var(--color-card);
+  }
+  .stub-preview-admit {
+    display: grid;
+    place-items: center;
+    background: var(--accent);
+    border-right: 2px dashed var(--color-ink);
+    padding: 0.4rem 0.75rem;
+    font-size: 1.125rem;
+    white-space: nowrap;
+  }
+  .stub-preview-total {
+    padding: 0.3rem 0.75rem;
+    text-align: right;
+  }
+
+  .ticket-dialog {
+    margin: auto;
+    width: min(26rem, calc(100vw - 2rem));
+    max-height: calc(100dvh - 2rem);
+    overflow: visible;
+    background: transparent;
+    padding: 0;
+  }
+  .ticket-dialog::backdrop {
+    background: rgb(22 22 29 / 0.6);
+  }
+  .dialog-ticket {
+    max-height: calc(100dvh - 2rem);
+    overflow-y: auto;
+    box-shadow: 0 24px 48px -16px rgb(0 0 0 / 0.5);
+  }
+  .dialog-stub {
+    border-right: 0 !important;
+    border-bottom: 2px dashed var(--color-ink) !important;
+  }
+  /* Against the dark backdrop the notches would read as bumps, not bites; the dashed tear says enough. */
+  .dialog-stub::before,
+  .dialog-stub::after {
+    display: none;
+  }
+  .ticket-facts dt {
+    color: var(--color-ink-soft);
+    font-size: 0.75rem;
+    font-weight: 600;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+  }
+  .ticket-facts dd {
+    font-weight: 600;
+  }
+  .tear-line {
+    margin: 0.5rem 1rem 0;
+    border-top: 2px dashed var(--color-line);
+  }
+  .barcode {
+    display: grid;
+    gap: 0.25rem;
+    justify-items: center;
+    color: var(--color-ink-soft);
+  }
+  .barcode svg {
+    width: 100%;
+    height: 3rem;
+    fill: currentColor;
+  }
+  .barcode span {
+    font-family: ui-monospace, SFMono-Regular, Consolas, monospace;
+    font-size: 0.75rem;
+    letter-spacing: 0.3em;
+  }
+
+  @media (prefers-reduced-motion: no-preference) {
+    .dialog-ticket {
+      animation: ticket-in 480ms var(--ease-out-expo);
+    }
+    .ticket-dialog::backdrop {
+      animation: fade-in 240ms ease-out;
+    }
+    .wallet-badge {
+      animation: badge-pop 420ms var(--ease-out-expo);
+    }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .dialog-ticket,
+    .ticket-dialog::backdrop {
+      animation: fade-in 160ms ease-out;
+    }
+  }
+  @keyframes ticket-in {
+    from { opacity: 0; transform: translateY(32px) scale(0.94); }
+  }
+  @keyframes fade-in {
+    from { opacity: 0; }
+  }
+  @keyframes badge-pop {
+    0% { transform: scale(0.4); opacity: 0; }
+    60% { transform: scale(1.2); opacity: 1; }
+    100% { transform: scale(1); }
   }
 }
 

@@ -57,7 +57,7 @@ test('walkthrough as a user and an admin', async ({ browser, page }) => {
   await page.getByLabel('Name').fill(user.name)
   await page.getByLabel('Email').fill(user.email)
   await page.getByLabel('Password').fill(user.password)
-  await page.screenshot({ path: `${SHOTS}/register.png`, fullPage: true })
+  await page.screenshot({ path: `${SHOTS}/register.png`, fullPage: true, animations: 'disabled' })
   await page.getByRole('button', { name: 'Create account' }).click()
   await expect(page.getByRole('heading', { name: 'Upcoming events' })).toBeVisible()
 
@@ -67,7 +67,7 @@ test('walkthrough as a user and an admin', async ({ browser, page }) => {
   await page.getByLabel('Password').fill('not-my-password')
   await page.getByRole('button', { name: 'Log in' }).click()
   await expect(page.getByRole('alert')).toContainText('INVALID_CREDENTIALS')
-  await page.screenshot({ path: `${SHOTS}/login-wrong-password.png`, fullPage: true })
+  await page.screenshot({ path: `${SHOTS}/login-wrong-password.png`, fullPage: true, animations: 'disabled' })
   await logIn(page, user.email, user.password)
 
   // Admin creates events
@@ -82,7 +82,7 @@ test('walkthrough as a user and an admin', async ({ browser, page }) => {
     await admin.getByLabel('Starts at').fill(e.startsAt)
     await admin.getByLabel('Ticket price (₹)').fill(e.price)
     await admin.getByLabel('Seats').fill(e.seats)
-    if (e === events.summit) await admin.screenshot({ path: `${SHOTS}/admin-new-event.png`, fullPage: true })
+    if (e === events.summit) await admin.screenshot({ path: `${SHOTS}/admin-new-event.png`, fullPage: true, animations: 'disabled' })
     await admin.getByRole('button', { name: 'Create event' }).click()
     await expect(admin.getByText(`Created ${e.name}.`)).toBeVisible()
   }
@@ -93,7 +93,7 @@ test('walkthrough as a user and an admin', async ({ browser, page }) => {
   await page.getByRole('button', { name: 'Search' }).click()
   await expect(card(page, 'Sunburn Arena')).toBeVisible()
   await expect(page.getByRole('article')).toHaveCount(1)
-  await page.screenshot({ path: `${SHOTS}/search.png`, fullPage: true })
+  await page.screenshot({ path: `${SHOTS}/search.png`, fullPage: true, animations: 'disabled' })
   await page.getByRole('button', { name: 'Clear filters' }).click()
   await expect(card(page, 'City Chess Open')).toBeVisible()
 
@@ -102,8 +102,18 @@ test('walkthrough as a user and an admin', async ({ browser, page }) => {
   await festival.getByRole('button', { name: 'Book' }).click()
   await festival.getByRole('button', { name: 'More tickets' }).click()
   await expect(festival).toContainText('₹4,998.00')
-  await festival.screenshot({ path: `${SHOTS}/book-picker.png` })
+  await festival.screenshot({ path: `${SHOTS}/book-picker.png`, animations: 'disabled' })
   await festival.getByRole('button', { name: 'Confirm booking' }).click()
+  // The booking opens a ticket; it stays until closed, then the wallet counts it
+  const ticket = page.getByRole('dialog', { name: 'Sunburn Arena' })
+  await expect(ticket).toContainText('Admit 2')
+  await expect(ticket).toContainText('₹4,998.00')
+  await expect(ticket).toContainText('Confirmed')
+  await page.screenshot({ path: `${SHOTS}/ticket-dialog.png`, animations: 'disabled' })
+  await ticket.getByRole('button', { name: 'Add to wallet' }).click()
+  await expect(ticket).toBeHidden()
+  await expect(festival.getByRole('button', { name: 'Book' })).toBeFocused()
+  await expect(page.getByRole('link', { name: 'My bookings' })).toHaveAccessibleDescription('1 upcoming booking')
   await expect(festival.getByRole('status')).toHaveText('Booked 2 tickets.')
   await expect(festival).toContainText('1 seat left')
 
@@ -111,20 +121,24 @@ test('walkthrough as a user and an admin', async ({ browser, page }) => {
   const indie = card(page, 'Indie Night at antiSOCIAL')
   await indie.getByRole('button', { name: 'Book' }).click()
   await indie.getByRole('button', { name: 'Confirm booking' }).click()
+  await expect(page.getByRole('dialog', { name: 'Indie Night at antiSOCIAL' })).toBeVisible()
+  await page.keyboard.press('Escape') // Escape closes the ticket too
+  await expect(page.getByRole('dialog')).toBeHidden()
+  await expect(page.getByRole('link', { name: 'My bookings' })).toHaveAccessibleDescription('2 upcoming bookings')
   await expect(indie).toContainText('Sold out')
   await expect(indie.getByRole('button', { name: 'Book' })).toBeDisabled()
-  await page.screenshot({ path: `${SHOTS}/events-user.png`, fullPage: true })
+  await page.screenshot({ path: `${SHOTS}/events-user.png`, fullPage: true, animations: 'disabled' })
 
   // My Bookings, then cancel the festival booking
   await page.getByRole('link', { name: 'My bookings' }).click()
   const booking = card(page, 'Sunburn Arena')
   await expect(booking).toContainText('Confirmed')
-  await page.screenshot({ path: `${SHOTS}/my-bookings.png`, fullPage: true })
+  await page.screenshot({ path: `${SHOTS}/my-bookings.png`, fullPage: true, animations: 'disabled' })
   await booking.getByRole('button', { name: 'Cancel booking' }).click()
   await booking.getByRole('button', { name: 'Yes, cancel' }).click()
   await expect(booking.getByRole('status')).toContainText('Booking cancelled')
   await expect(booking).toContainText('Cancelled')
-  await page.screenshot({ path: `${SHOTS}/my-bookings-cancelled.png`, fullPage: true })
+  await page.screenshot({ path: `${SHOTS}/my-bookings-cancelled.png`, fullPage: true, animations: 'disabled' })
 
   // Admin edits, adds seats, and tries both deletes
   await admin.reload()
@@ -132,7 +146,7 @@ test('walkthrough as a user and an admin', async ({ browser, page }) => {
   // Wait for the form: the events page also has a Name field (the search panel).
   await expect(admin.getByRole('heading', { name: 'Edit event' })).toBeVisible()
   await admin.getByLabel('Name').fill('Sunburn Arena: Night Two')
-  await admin.screenshot({ path: `${SHOTS}/admin-edit-event.png`, fullPage: true })
+  await admin.screenshot({ path: `${SHOTS}/admin-edit-event.png`, fullPage: true, animations: 'disabled' })
   await admin.getByRole('button', { name: 'Save changes' }).click()
   await expect(admin.getByText('Saved Sunburn Arena: Night Two.')).toBeVisible()
 
@@ -147,14 +161,14 @@ test('walkthrough as a user and an admin', async ({ browser, page }) => {
   await booked.getByRole('button', { name: 'Delete' }).click()
   await booked.getByRole('button', { name: 'Yes, delete' }).click()
   await expect(booked.getByRole('alert')).toContainText('EVENT_HAS_BOOKINGS')
-  await booked.screenshot({ path: `${SHOTS}/admin-delete-refused.png` })
+  await booked.screenshot({ path: `${SHOTS}/admin-delete-refused.png`, animations: 'disabled' })
 
   const unbooked = card(admin, 'City Chess Open')
   await unbooked.getByRole('button', { name: 'Delete' }).click()
   await unbooked.getByRole('button', { name: 'Yes, delete' }).click()
   await expect(admin.getByText('Deleted City Chess Open.')).toBeVisible()
   await expect(card(admin, 'City Chess Open')).toHaveCount(0)
-  await admin.screenshot({ path: `${SHOTS}/events-admin.png`, fullPage: true })
+  await admin.screenshot({ path: `${SHOTS}/events-admin.png`, fullPage: true, animations: 'disabled' })
 })
 
 for (const width of [360, 768, 1280]) {
@@ -162,11 +176,11 @@ for (const width of [360, 768, 1280]) {
     test.skip(!ADMIN_EMAIL || !ADMIN_PASSWORD, 'load backend/.env into the environment first')
     const context = await browser.newContext({ viewport: { width, height: 900 } })
     const page = await context.newPage()
-    // Capture settled screens only: wait until no loading message remains.
+    // Capture settled screens only: no loading message left, and animations run to their end state.
     const settled = (p: Page) => expect(p.getByText(/^Loading/)).toHaveCount(0)
     const shot = async (name: string) => {
       await settled(page)
-      await page.screenshot({ path: `${SHOTS}/${width}-${name}.png`, fullPage: true })
+      await page.screenshot({ path: `${SHOTS}/${width}-${name}.png`, fullPage: true, animations: 'disabled' })
     }
 
     await page.goto('/login')
@@ -182,10 +196,10 @@ for (const width of [360, 768, 1280]) {
     const admin = await (await browser.newContext({ viewport: { width, height: 900 } })).newPage()
     await logIn(admin, ADMIN_EMAIL, ADMIN_PASSWORD)
     await settled(admin)
-    await admin.screenshot({ path: `${SHOTS}/${width}-events-admin.png`, fullPage: true })
+    await admin.screenshot({ path: `${SHOTS}/${width}-events-admin.png`, fullPage: true, animations: 'disabled' })
     await admin.getByRole('link', { name: 'New event' }).click()
     await expect(admin.getByRole('heading', { name: 'New event' })).toBeVisible()
-    await admin.screenshot({ path: `${SHOTS}/${width}-admin-new-event.png`, fullPage: true })
+    await admin.screenshot({ path: `${SHOTS}/${width}-admin-new-event.png`, fullPage: true, animations: 'disabled' })
 
     // No form control may spill out of its form (Chromium gives date inputs a minimum width).
     await page.goto('/')

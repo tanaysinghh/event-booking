@@ -17,3 +17,6 @@ export function bookability(event: Event, now: Date): Bookability {
 /** Cancel is offered only where the server would accept it (B9, B11, B12). */
 export const canCancel = (booking: Booking, now: Date): boolean =>
   booking.status === 'CONFIRMED' && !hasStarted(booking.event.startsAt, now)
+
+/** What the header wallet counts: bookings that could still be used (or cancelled). */
+export const upcomingCount = (bookings: Booking[], now: Date): number => bookings.filter((b) => canCancel(b, now)).length

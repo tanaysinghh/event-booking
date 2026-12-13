@@ -47,4 +47,19 @@ export function stubFetch(...responses: (Response | (() => Response | Promise<Re
   return mock
 }
 
+/**
+ * stubFetch for screens inside the app shell, whose header asks GET /api/bookings/me for the wallet count.
+ * That request gets an empty list outside the sequence and is left out of the returned mock's calls.
+ */
+export function stubShellFetch(...responses: Parameters<typeof stubFetch>) {
+  const screenFetch = stubFetch(...responses)
+  vi.stubGlobal(
+    'fetch',
+    vi.fn(async (input: RequestInfo | URL, init?: RequestInit) =>
+      String(input) === '/api/bookings/me' && (init?.method ?? 'GET') === 'GET' ? json(200, []) : screenFetch(input, init),
+    ),
+  )
+  return screenFetch
+}
+
 export const authResponse = (user: User) => ({ token: `token-${user.id}`, tokenType: 'Bearer', expiresAt: '2999-01-01T00:00:00Z', user })

@@ -27,9 +27,9 @@ A full-stack ticket booking app, built test-first for Incubyte's Software Crafts
 |---|---|---|
 | ![Events](docs/screenshots/events-user.png) | ![Book](docs/screenshots/book-picker.png) | ![My bookings](docs/screenshots/my-bookings-cancelled.png) |
 
-| Admin: new event | Admin: delete refused while bookings exist | Phone, 360 px |
+| The ticket after booking | Admin: delete refused while bookings exist | Phone, 360 px |
 |---|---|---|
-| ![New event](docs/screenshots/admin-new-event.png) | ![Delete refused](docs/screenshots/admin-delete-refused.png) | ![360 px](docs/screenshots/360-events.png) |
+| ![Ticket dialog](docs/screenshots/ticket-dialog.png) | ![Delete refused](docs/screenshots/admin-delete-refused.png) | ![360 px](docs/screenshots/360-events.png) |
 
 Every screen at 360, 768 and 1280 px is in [docs/screenshots/](docs/screenshots/).
 
@@ -136,7 +136,7 @@ Latest results (details in [docs/test-report/](docs/test-report/README.md)):
 |---|---|---|
 | Backend unit | 33 passed | lines 99.2%, branches 88.3% (unit and integration combined) |
 | Backend integration (real PostgreSQL) | 138 passed | |
-| Frontend (Vitest + RTL) | 80 passed | lines 98.75%, branches 92.78% |
+| Frontend (Vitest + RTL) | 101 passed | lines 98.59%, branches 92.89% |
 | End to end (Playwright) | 4 passed | |
 
 CI ([.github/workflows/ci.yml](.github/workflows/ci.yml)) runs all of these on every push, in three parallel jobs, and fails if any Playwright test is skipped.
@@ -170,6 +170,7 @@ The demo is seeded with [scripts/seed-demo.mjs](scripts/seed-demo.mjs). A separa
 - **Book button:** it checks the start time when the page renders. A page left open past an event's start still shows **Book** until the server answers 409 `EVENT_ALREADY_STARTED`, which is then shown.
 - **Expired session:** after a session expires, logging in returns to the events page, not the page you were on.
 - **No rate limiting** or account lockout.
+- **Ticket animation:** the header is not sticky, so a ticket closed while the page is scrolled flies out of the top of the window towards the off-screen My bookings link ([D-23](docs/decisions.md#d-23-ui-revamp-refining-the-box-office-ticket-phase-5)).
 - **CORS:** the API's CORS list must hold the exact live origin, because behind Vercel's proxy it cannot tell that a request is same-origin. A Vercel preview URL has a different origin, so its POSTs would be refused (not tested).
 
 ## My AI Usage
@@ -181,7 +182,7 @@ The demo is seeded with [scripts/seed-demo.mjs](scripts/seed-demo.mjs). A separa
 
 ### How the work was organised
 
-The project ran in four phases: planning, backend, frontend, then CI, deployment and documentation. Each started from a prompt I wrote with the claude.ai chat. Phases 1 to 4 all ran in **one Claude Code session**. A **separate** Claude Code session did the one history rewrite described below. Every transcript is in [prompts/](prompts/README.md), unedited apart from redactions; they show exactly when each skill and connector was called.
+The project ran in five phases: planning, backend, frontend, CI with deployment and documentation, then a visual and interaction revamp of the web app. Each started from a prompt I wrote with the claude.ai chat. All five phases ran in **one Claude Code session**. A **separate** Claude Code session did the one history rewrite described below. Every transcript is in [prompts/](prompts/README.md), unedited apart from redactions; they show exactly when each skill and connector was called.
 
 | Phase | Skills and connectors used in Claude Code | What the AI did |
 |---|---|---|
@@ -189,6 +190,7 @@ The project ran in four phases: planning, backend, frontend, then CI, deployment
 | 2 Backend | Agent Skills test-driven development, incremental implementation and `/review` | Built the API test-first: each rule as a failing test, then the code. It saw the two race tests fail against naive code before writing the conditional UPDATEs, then reviewed its own work and fixed what it found |
 | 3 Frontend | ui-ux-pro-max (design direction), Impeccable (design context and audit), Agent Skills test-driven development and `/review`, Playwright | Chose and recorded the design direction, built the web app test-first, audited it (14/20) and fixed the findings, and wrote the Playwright walkthrough and screenshots |
 | 4 Delivery | Agent Skills `/review`; Vercel connector (docs) and its Vercel Services skill; Vercel and Neon CLIs; Playwright | GitHub Actions CI, the container and Vercel configuration, the Neon database, the seed script, live checks, the test report and this README |
+| 5 UI revamp | ui-ux-pro-max (colour search), Impeccable (shape, animate, delight, bolder, audit and its detector, polish), Agent Skills test-driven development and `/review`, Karpathy guidelines, Playwright at 360, 768 and 1280 px, Vercel connector | On a branch, refined the ticket design test-first: category colours, notched ticket cards, a modal ticket after booking that flies into a header wallet with a live count, My Bookings as a wallet with VOID stamps, skeletons. UI only: no API change ([D-23](docs/decisions.md#d-23-ui-revamp-refining-the-box-office-ticket-phase-5)) |
 
 The Karpathy guidelines (simplest thing that works, surgical changes) were also loaded in the session.
 

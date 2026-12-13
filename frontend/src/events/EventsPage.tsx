@@ -77,7 +77,7 @@ export function EventsPage() {
           )
         ) : (
           <>
-            <div className="grid gap-5 lg:grid-cols-2">
+            <div className="stagger grid gap-5 lg:grid-cols-2">
               {state.data.items.map((event) => (
                 <EventCard
                   key={event.id}

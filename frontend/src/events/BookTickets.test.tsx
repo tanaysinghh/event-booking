@@ -2,7 +2,7 @@ import { screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { Route } from 'react-router'
 import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest'
-import { event, page } from '../test/fixtures'
+import { booking, event, page } from '../test/fixtures'
 import { ASHA, json, problem, renderApp, sessionFor, stubFetch } from '../test/utils'
 import { EventsPage } from './EventsPage'
 
@@ -59,7 +59,7 @@ describe('booking tickets', () => {
   test('confirming books the tickets and updates the seats left', async () => {
     const fetchMock = stubFetch(
       json(200, page([event()])),
-      json(201, { id: 31, tickets: 3, totalPrice: 4498.5, status: 'CONFIRMED' }),
+      json(201, booking()),
     )
     show()
     const ticket = await card('Coldplay Live')
@@ -77,7 +77,7 @@ describe('booking tickets', () => {
   })
 
   test('booking the last seat confirms the booking and then shows the event as sold out', async () => {
-    stubFetch(json(200, page([event({ seatsAvailable: 1 })])), json(201, { id: 32, tickets: 1, status: 'CONFIRMED' }))
+    stubFetch(json(200, page([event({ seatsAvailable: 1 })])), json(201, booking({ id: 32, tickets: 1, totalPrice: 1499.5 })))
     show()
     const ticket = await card('Coldplay Live')
 

@@ -30,6 +30,12 @@ Deadline: **13 Dec 2026, 22:00 IST**. Budget: about 13 focused hours.
 - **CI:** GitHub Actions, with three parallel jobs: backend, frontend and end to end.
 - **Nothing cut.**
 
+## Status (end of Phase 5, 13 Dec 2026, before the merge)
+
+- **UI revamp on branch `ui-revamp`** (D-23), UI only: category colours and notched ticket cards; a modal ticket after booking that flies into a header wallet with a live count; My Bookings as a wallet with VOID stamps; skeletons, an entrance stagger, a ticket-shaped empty state and a perforated header.
+- Frontend: 101 Vitest tests in 19 files, 98.59% lines; the walkthrough passes 4/4 on a fresh database. Backend unchanged.
+- **Nothing cut** from the planned slices; the items the brief excluded were not built.
+
 ## Overview
 
 Build the API first, as thin vertical slices. The first milestone (M1) makes **register → log in → admin creates event → list → book** work end to end through HTTP against real PostgreSQL. Later milestones harden the rules and add the remaining endpoints. Then the SPA repeats the same walking skeleton first, before search, bookings, admin edit and polish. Delivery work (report, README, transcripts, optional deploy) comes last.
