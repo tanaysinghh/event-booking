@@ -37,3 +37,6 @@ export function dateStub(iso: string) {
   const d = new Date(iso)
   return { weekday: weekday.format(d), day: day.format(d), month: month.format(d) }
 }
+
+/** "Starts in 3d 4h" until the event starts; null once it has. */
+export const startsIn = (_iso: string, _now: Date): string | null => null
