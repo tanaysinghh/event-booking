@@ -146,6 +146,37 @@
     }
   }
 
+  /* The header's lower edge is a perforation: an ink rule with half-holes punched along it. */
+  .site-header {
+    position: relative;
+    border-bottom: 3px solid var(--color-ink);
+  }
+  .site-header::after {
+    content: '';
+    position: absolute;
+    inset: auto 0 -7px;
+    height: 7px;
+    background: radial-gradient(circle at 50% 0, var(--color-ink) 4px, transparent 4.5px) 0 0 / 18px 7px repeat-x;
+    pointer-events: none;
+  }
+
+  .skeleton {
+    box-shadow: none;
+  }
+  .skeleton .ticket-stub {
+    background: var(--color-paper-deep);
+  }
+  .skeleton-bar {
+    border-radius: 999px;
+    background: var(--color-paper-deep);
+  }
+
+  .empty-ticket {
+    border: 2px dashed var(--color-ink-soft);
+    border-radius: 16px;
+    background: var(--color-card);
+  }
+
   /* My bookings: tickets kept in a dark wallet with stitched edges. */
   .wallet {
     display: grid;
@@ -208,6 +239,19 @@
     .void-stamp-land {
       animation: stamp-land 460ms var(--ease-out-expo);
     }
+    .skeleton-bar {
+      animation: skeleton-pulse 1.4s ease-in-out infinite;
+    }
+    /* Lists rise in one after another; backwards fill, so the hover lift works once they land. */
+    .stagger > * {
+      animation: rise-in 520ms var(--ease-out-expo) backwards;
+    }
+    .stagger > :nth-child(2) { animation-delay: 45ms; }
+    .stagger > :nth-child(3) { animation-delay: 90ms; }
+    .stagger > :nth-child(4) { animation-delay: 135ms; }
+    .stagger > :nth-child(5) { animation-delay: 180ms; }
+    .stagger > :nth-child(6) { animation-delay: 225ms; }
+    .stagger > :nth-child(n + 7) { animation-delay: 270ms; }
     /* Pulses three times, then stays still. */
     .scarce {
       animation: scarce-pulse 900ms var(--ease-out-expo) 3;
@@ -217,6 +261,12 @@
     .void-stamp-land {
       animation: fade-in 160ms ease-out;
     }
+  }
+  @keyframes rise-in {
+    from { opacity: 0; transform: translateY(14px); }
+  }
+  @keyframes skeleton-pulse {
+    50% { opacity: 0.45; }
   }
   @keyframes stamp-land {
     from { opacity: 0; transform: rotate(-14deg) scale(2.4); }

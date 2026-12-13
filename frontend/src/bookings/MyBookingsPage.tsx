@@ -23,7 +23,7 @@ export function MyBookingsPage() {
           </Empty>
         ) : (
           // The wallet: a plain list of tickets, newest first, every control in view.
-          <ul className="wallet">
+          <ul className="wallet stagger">
             {state.data.map((booking) => (
               <li key={booking.id}>
                 <BookingItem

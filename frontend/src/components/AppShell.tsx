@@ -24,11 +24,11 @@ function Shell() {
       <a href="#main" className="sr-only focus:not-sr-only focus:absolute focus:left-4 focus:top-4 focus:z-50 focus:rounded focus:bg-card focus:p-2">
         Skip to content
       </a>
-      <header className="border-b-2 border-ink bg-marigold">
+      <header className="site-header bg-marigold">
         {/* Phone: brand and account on one row, the section links below. Wider: one row. */}
         <nav aria-label="Main" className="mx-auto flex max-w-6xl flex-wrap items-center gap-x-3 gap-y-1 px-4 py-2">
-          <NavLink to="/" className="mr-auto flex min-h-11 items-center gap-2 font-display text-xl">
-            <Ticket size={26} weight="duotone" aria-hidden="true" /> Box Office
+          <NavLink to="/" className="mr-auto flex min-h-11 items-center gap-2 font-display text-2xl">
+            <Ticket size={30} weight="duotone" aria-hidden="true" /> Box Office
           </NavLink>
           <div className="order-3 flex basis-full flex-wrap gap-1 sm:order-2 sm:basis-auto">
             <NavLink to="/" end className={navClass}>
