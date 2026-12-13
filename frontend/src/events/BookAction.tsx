@@ -97,6 +97,8 @@ export function BookAction({ event, onBooked }: Props) {
                 </button>
                 <input
                   id={`${reasonId}-qty`}
+                  // The Book button that had focus is gone; keep the keyboard user on this ticket.
+                  autoFocus
                   type="number"
                   inputMode="numeric"
                   min={1}
