@@ -177,11 +177,11 @@ The demo is seeded with [scripts/seed-demo.mjs](scripts/seed-demo.mjs). A separa
 ### Tools
 
 - **Claude Code** (Anthropic, model Claude Opus 5.5) did the work in the repository: research, spec, plan, code, tests, CI, deployment and these documents.
-- **Claude on claude.ai** (a chat) helped me draft the prompt for each phase, and reviewed each phase's report and the code pushed in it before I started the next phase.
+- **Claude on claude.ai** (chats) helped me plan the project, choose the stack, and draft the prompt for each phase, and its planning chat reviewed each phase's report before I started the next phase.
 
 ### How the work was organised
 
-The project ran in five phases: planning, backend, frontend, CI with deployment and documentation, then a visual and interaction revamp of the web app. Each started from a prompt I wrote with the claude.ai chat. All five phases ran in **one Claude Code session**. A **separate** Claude Code session did the one history rewrite described below. Every transcript is in [prompts/](prompts/README.md), unedited apart from redactions; they show exactly when each skill and connector was called.
+The project ran in five phases: planning, backend, frontend, CI with deployment and documentation, then a visual and interaction revamp of the web app. Each phase started from a prompt drafted in a claude.ai chat from my instructions, which I sent to Claude Code. All five phases ran in **one Claude Code session**. A **separate** Claude Code session did the one history rewrite described below. I first built an earlier attempt of this project in a different repository, then deleted it and started again with a clearer plan; its sessions and the claude.ai chats are included in [prompts/](prompts/README.md), unedited apart from redactions.
 
 | Phase | Skills and connectors used in Claude Code | What the AI did |
 |---|---|---|
