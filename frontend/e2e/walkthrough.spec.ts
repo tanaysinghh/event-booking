@@ -189,6 +189,25 @@ for (const width of [360, 768, 1280]) {
     await shot('register')
     await logIn(page, user.email, user.password)
     await shot('events')
+
+    // The header stays on screen while the page scrolls, and never covers the element with keyboard focus.
+    for (const key of [...Array(30).fill('Tab'), ...Array(30).fill('Shift+Tab')]) {
+      await page.keyboard.press(key)
+      const at = await page.evaluate(() => {
+        const header = document.querySelector('header')!.getBoundingClientRect()
+        const focused = document.activeElement as HTMLElement
+        const box = focused.getBoundingClientRect()
+        // What a sighted user sees just inside the top edge of the focused element.
+        const seen = document.elementFromPoint(box.left + box.width / 2, Math.max(box.top + 2, 0))
+        return {
+          label: focused.textContent?.trim().slice(0, 30) || focused.getAttribute('aria-label') || focused.tagName,
+          headerTop: header.top,
+          coveredByHeader: focused !== document.body && !focused.closest('header') && !!seen?.closest('header'),
+        }
+      })
+      expect(at.headerTop, `header after ${key} to ${at.label}`).toBe(0)
+      expect(at.coveredByHeader, `${at.label} hidden under the header`).toBe(false)
+    }
     await page.getByRole('link', { name: 'My bookings' }).click()
     await expect(page.getByRole('heading', { name: 'My bookings' })).toBeVisible()
     await shot('my-bookings')
