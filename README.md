@@ -181,7 +181,7 @@ The demo is seeded with [scripts/seed-demo.mjs](scripts/seed-demo.mjs). A separa
 
 ### How the work was organised
 
-The project ran in five phases: planning, backend, frontend, CI with deployment and documentation, then a visual and interaction revamp of the web app. Each phase started from a prompt drafted in a claude.ai chat from my instructions, which I sent to Claude Code. All five phases ran in **one Claude Code session**. A **separate** Claude Code session did the one history rewrite described below. I first built an earlier attempt of this project in a different repository, then deleted it and started again with a clearer plan; its sessions and the claude.ai chats are included in [prompts/](prompts/README.md), unedited apart from redactions.
+The project ran in five phases: planning, backend, frontend, CI with deployment and documentation, then a visual and interaction revamp of the web app. Each phase started from a prompt drafted in a claude.ai chat from my instructions, which I sent to Claude Code. All five phases ran in **one Claude Code session**. A **separate** Claude Code session did the one history rewrite described below. I first built an earlier attempt of this project in a different repository, then deleted it and started again with a clearer plan; its sessions and the claude.ai chats are included in [prompts/](prompts/README.md), unedited. The Claude Code transcripts have credentials, personal emails and local paths redacted; the two claude.ai chats are unredacted PDF print-outs. 
 
 | Phase | Skills and connectors used in Claude Code | What the AI did |
 |---|---|---|
