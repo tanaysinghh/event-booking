@@ -53,6 +53,7 @@ test('a successful booking opens a ticket built from the booking response', asyn
 
   const dialog = await screen.findByRole('dialog', { name: 'Coldplay Live' })
   expect(dialog).toHaveAttribute('open')
+  expect(dialog).toHaveAccessibleDescription('Booking confirmed')
   for (const text of ['DY Patil Stadium, Mumbai', 'Wed, 20 Jan, 2027, 7:30 pm', '3 tickets', '₹4,498.50', '#31', 'Confirmed']) {
     expect(within(dialog).getByText(text)).toBeInTheDocument()
   }
