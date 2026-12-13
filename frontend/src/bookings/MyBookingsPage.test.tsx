@@ -89,7 +89,9 @@ describe('my bookings', () => {
     await userEvent.click(within(row).getByRole('button', { name: 'Cancel booking' }))
     expect(within(row).getByText('Cancel 2 tickets for Coldplay Live?')).toBeInTheDocument()
     await userEvent.click(within(row).getByRole('button', { name: 'Keep booking' }))
-    expect(fetchMock).toHaveBeenCalledTimes(1)
+    // The header's wallet count also reads GET /api/bookings/me, so look for the cancel itself.
+    const cancels = () => fetchMock.mock.calls.filter(([, init]) => init?.method === 'POST')
+    expect(cancels()).toHaveLength(0)
 
     await userEvent.click(within(row).getByRole('button', { name: 'Cancel booking' }))
     await userEvent.click(within(row).getByRole('button', { name: 'Yes, cancel' }))
@@ -97,8 +99,7 @@ describe('my bookings', () => {
     expect(await within(row).findByRole('status')).toHaveTextContent('Booking cancelled. Your 2 tickets are released.')
     expect(row).toHaveTextContent('Cancelled')
     expect(within(row).queryByRole('button', { name: 'Cancel booking' })).not.toBeInTheDocument()
-    expect(String(fetchMock.mock.calls[1][0])).toBe('/api/bookings/9/cancel')
-    expect(fetchMock.mock.calls[1][1]!.method).toBe('POST')
+    expect(cancels().map(([url]) => String(url))).toEqual(['/api/bookings/9/cancel'])
   })
 
   test('a refusal is shown with its code', async () => {

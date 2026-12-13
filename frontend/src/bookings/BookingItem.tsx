@@ -7,6 +7,7 @@ import { ErrorNotice } from '../components/ErrorNotice'
 import { canCancel } from '../lib/bookingRules'
 import { formatInr, toPaise } from '../lib/money'
 import { dateStub, formatDateTime } from '../lib/time'
+import { useWallet } from '../wallet/WalletContext'
 
 type Props = { booking: Booking; onChange: (booking: Booking) => void }
 
@@ -14,6 +15,7 @@ export function BookingItem({ booking, onChange }: Props) {
   const titleId = useId()
   const [failure, setFailure] = useState<unknown>(null)
   const [done, setDone] = useState<string | null>(null)
+  const wallet = useWallet()
   const stub = dateStub(booking.event.startsAt)
   const cancelled = booking.status === 'CANCELLED'
   const plural = `${booking.tickets} ${booking.tickets === 1 ? 'ticket' : 'tickets'}`
@@ -22,6 +24,7 @@ export function BookingItem({ booking, onChange }: Props) {
     setFailure(null)
     try {
       onChange(await cancelBooking(booking.id))
+      wallet.refresh()
       setDone(`Booking cancelled. Your ${plural} ${booking.tickets === 1 ? 'is' : 'are'} released.`)
     } catch (error) {
       setFailure(error)

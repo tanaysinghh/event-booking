@@ -7,7 +7,7 @@ import type { User } from '../api/types'
 import { AuthProvider } from '../auth/AuthContext'
 import { saveSession } from '../auth/session'
 import { event, page } from '../test/fixtures'
-import { ADMIN, ASHA, json, problem, sessionFor, stubFetch } from '../test/utils'
+import { ADMIN, ASHA, json, problem, sessionFor, stubShellFetch } from '../test/utils'
 
 beforeEach(() => {
   vi.useFakeTimers({ toFake: ['Date'] })
@@ -30,14 +30,14 @@ function show(user: User = ADMIN, route = '/') {
 }
 
 const card = () => screen.findByRole('article', { name: 'Coldplay Live' })
-const call = (fetchMock: ReturnType<typeof stubFetch>, n: number) => ({
+const call = (fetchMock: ReturnType<typeof stubShellFetch>, n: number) => ({
   url: String(fetchMock.mock.calls[n][0]),
   method: fetchMock.mock.calls[n][1]!.method,
   body: fetchMock.mock.calls[n][1]!.body ? JSON.parse(String(fetchMock.mock.calls[n][1]!.body)) : undefined,
 })
 
 test('admin actions are hidden from normal users', async () => {
-  stubFetch(json(200, page([event()])))
+  stubShellFetch(json(200, page([event()])))
   show(ASHA)
 
   const ticket = await card()
@@ -47,7 +47,7 @@ test('admin actions are hidden from normal users', async () => {
 })
 
 describe('editing an event', () => {
-  async function openEdit(fetchMock: ReturnType<typeof stubFetch>) {
+  async function openEdit(fetchMock: ReturnType<typeof stubShellFetch>) {
     show()
     await userEvent.click(within(await card()).getByRole('link', { name: 'Edit Coldplay Live' }))
     expect(await screen.findByRole('heading', { name: 'Edit event' })).toBeInTheDocument()
@@ -55,7 +55,7 @@ describe('editing an event', () => {
   }
 
   test('the form is filled in, has no seats field, and sends the original start time if untouched', async () => {
-    const fetchMock = await openEdit(stubFetch(json(200, page([event()])), json(200, event({ name: 'Coldplay: Spheres' })), json(200, page([event()]))))
+    const fetchMock = await openEdit(stubShellFetch(json(200, page([event()])), json(200, event({ name: 'Coldplay: Spheres' })), json(200, page([event()]))))
 
     expect(screen.getByLabelText('Name')).toHaveValue('Coldplay Live')
     expect(screen.getByLabelText('Starts at')).toHaveValue('2027-01-20T19:30')
@@ -82,7 +82,7 @@ describe('editing an event', () => {
   })
 
   test('a changed start time is sent in UTC with an offset', async () => {
-    const fetchMock = await openEdit(stubFetch(json(200, page([event()])), json(200, event()), json(200, page([event()]))))
+    const fetchMock = await openEdit(stubShellFetch(json(200, page([event()])), json(200, event()), json(200, page([event()]))))
 
     await userEvent.clear(screen.getByLabelText('Starts at'))
     await userEvent.type(screen.getByLabelText('Starts at'), '2027-01-21T18:00')
@@ -93,7 +93,7 @@ describe('editing an event', () => {
   })
 
   test('opening the edit page directly explains where to start', async () => {
-    stubFetch(json(200, page([])))
+    stubShellFetch(json(200, page([])))
     show(ADMIN, '/admin/events/7/edit')
 
     expect(screen.getByText(/open the event from the events list/i)).toBeInTheDocument()
@@ -103,7 +103,7 @@ describe('editing an event', () => {
 
 describe('deleting an event', () => {
   test('asks first, then removes the event', async () => {
-    const fetchMock = stubFetch(json(200, page([event()])), new Response(null, { status: 204 }))
+    const fetchMock = stubShellFetch(json(200, page([event()])), new Response(null, { status: 204 }))
     show()
     const ticket = await card()
 
@@ -117,7 +117,7 @@ describe('deleting an event', () => {
   })
 
   test('an event with confirmed bookings stays, and the refusal is shown with its code', async () => {
-    stubFetch(json(200, page([event()])), problem(409, 'EVENT_HAS_BOOKINGS', 'This event has confirmed bookings, so it cannot be deleted.'))
+    stubShellFetch(json(200, page([event()])), problem(409, 'EVENT_HAS_BOOKINGS', 'This event has confirmed bookings, so it cannot be deleted.'))
     show()
     const ticket = await card()
 
@@ -133,7 +133,7 @@ describe('deleting an event', () => {
 
 describe('adding seats', () => {
   test.each(['0', '1000001', '2.5'])('rejects %s before calling the server', async (seats) => {
-    const fetchMock = stubFetch(json(200, page([event()])))
+    const fetchMock = stubShellFetch(json(200, page([event()])))
     show()
     const ticket = await card()
 
@@ -146,7 +146,7 @@ describe('adding seats', () => {
   })
 
   test('adds the seats and shows the new count', async () => {
-    const fetchMock = stubFetch(json(200, page([event()])), json(200, event({ seatsAvailable: 170 })))
+    const fetchMock = stubShellFetch(json(200, page([event()])), json(200, event({ seatsAvailable: 170 })))
     show()
     const ticket = await card()
 
@@ -160,7 +160,7 @@ describe('adding seats', () => {
   })
 
   test('going past the seat cap shows the server message and code', async () => {
-    stubFetch(json(200, page([event()])), problem(409, 'SEAT_LIMIT_EXCEEDED', 'An event can have at most 1000000 seats, counting booked tickets.'))
+    stubShellFetch(json(200, page([event()])), problem(409, 'SEAT_LIMIT_EXCEEDED', 'An event can have at most 1000000 seats, counting booked tickets.'))
     show()
     const ticket = await card()
 

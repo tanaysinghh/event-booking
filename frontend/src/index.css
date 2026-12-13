@@ -290,5 +290,128 @@
   .price {
     font-variant-numeric: tabular-nums;
   }
+
+  .wallet-badge {
+    display: inline-grid;
+    min-width: 1.375rem;
+    height: 1.375rem;
+    place-items: center;
+    border-radius: 999px;
+    background: var(--color-indigo);
+    box-shadow: 0 0 0 2px var(--color-marigold);
+    color: white;
+    padding: 0 0.35rem;
+    font-size: 0.75rem;
+    font-weight: 700;
+    font-variant-numeric: tabular-nums;
+  }
+
+  /* The picker's preview: a small stub with the quantity and the exact total. */
+  .stub-preview {
+    display: inline-flex;
+    align-items: stretch;
+    overflow: hidden;
+    border: 1.5px solid var(--color-ink);
+    border-radius: 10px;
+    background: var(--color-card);
+  }
+  .stub-preview-admit {
+    display: grid;
+    place-items: center;
+    background: var(--accent);
+    border-right: 2px dashed var(--color-ink);
+    padding: 0.4rem 0.75rem;
+    font-size: 1.125rem;
+    white-space: nowrap;
+  }
+  .stub-preview-total {
+    padding: 0.3rem 0.75rem;
+    text-align: right;
+  }
+
+  .ticket-dialog {
+    margin: auto;
+    width: min(26rem, calc(100vw - 2rem));
+    max-height: calc(100dvh - 2rem);
+    overflow: visible;
+    background: transparent;
+    padding: 0;
+  }
+  .ticket-dialog::backdrop {
+    background: rgb(22 22 29 / 0.6);
+  }
+  .dialog-ticket {
+    max-height: calc(100dvh - 2rem);
+    overflow-y: auto;
+    box-shadow: 0 24px 48px -16px rgb(0 0 0 / 0.5);
+  }
+  .dialog-stub {
+    border-right: 0 !important;
+    border-bottom: 2px dashed var(--color-ink) !important;
+  }
+  /* Against the dark backdrop the notches would read as bumps, not bites; the dashed tear says enough. */
+  .dialog-stub::before,
+  .dialog-stub::after {
+    display: none;
+  }
+  .ticket-facts dt {
+    color: var(--color-ink-soft);
+    font-size: 0.75rem;
+    font-weight: 600;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+  }
+  .ticket-facts dd {
+    font-weight: 600;
+  }
+  .tear-line {
+    margin: 0.5rem 1rem 0;
+    border-top: 2px dashed var(--color-line);
+  }
+  .barcode {
+    display: grid;
+    gap: 0.25rem;
+    justify-items: center;
+    color: var(--color-ink-soft);
+  }
+  .barcode svg {
+    width: 100%;
+    height: 3rem;
+    fill: currentColor;
+  }
+  .barcode span {
+    font-family: ui-monospace, SFMono-Regular, Consolas, monospace;
+    font-size: 0.75rem;
+    letter-spacing: 0.3em;
+  }
+
+  @media (prefers-reduced-motion: no-preference) {
+    .dialog-ticket {
+      animation: ticket-in 480ms var(--ease-out-expo);
+    }
+    .ticket-dialog::backdrop {
+      animation: fade-in 240ms ease-out;
+    }
+    .wallet-badge {
+      animation: badge-pop 420ms var(--ease-out-expo);
+    }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .dialog-ticket,
+    .ticket-dialog::backdrop {
+      animation: fade-in 160ms ease-out;
+    }
+  }
+  @keyframes ticket-in {
+    from { opacity: 0; transform: translateY(32px) scale(0.94); }
+  }
+  @keyframes fade-in {
+    from { opacity: 0; }
+  }
+  @keyframes badge-pop {
+    0% { transform: scale(0.4); opacity: 0; }
+    60% { transform: scale(1.2); opacity: 1; }
+    100% { transform: scale(1); }
+  }
 }
 

@@ -1,12 +1,24 @@
-import { SignOut, Ticket, UserCircle } from '@phosphor-icons/react'
+import { SignOut, Ticket, UserCircle, Wallet as WalletIcon } from '@phosphor-icons/react'
+import { useId } from 'react'
 import { NavLink, Outlet } from 'react-router'
 import { useAuth } from '../auth/AuthContext'
+import { useWallet, WalletProvider } from '../wallet/WalletContext'
 
 const navClass = ({ isActive }: { isActive: boolean }) =>
-  `inline-flex min-h-11 items-center rounded-full px-3 text-sm font-semibold ${isActive ? 'bg-ink text-paper' : 'hover:bg-paper-deep/60'}`
+  `inline-flex min-h-11 items-center gap-1.5 rounded-full px-3 text-sm font-semibold ${isActive ? 'bg-ink text-paper' : 'hover:bg-paper-deep/60'}`
 
 export function AppShell() {
+  return (
+    <WalletProvider>
+      <Shell />
+    </WalletProvider>
+  )
+}
+
+function Shell() {
   const { session, logout } = useAuth()
+  const { count, target, landings } = useWallet()
+  const walletId = useId()
   return (
     <div className="min-h-dvh">
       <a href="#main" className="sr-only focus:not-sr-only focus:absolute focus:left-4 focus:top-4 focus:z-50 focus:rounded focus:bg-card focus:p-2">
@@ -22,9 +34,20 @@ export function AppShell() {
             <NavLink to="/" end className={navClass}>
               Events
             </NavLink>
-            <NavLink to="/bookings" className={navClass}>
-              My bookings
+            <NavLink ref={target} to="/bookings" className={navClass} aria-describedby={count ? walletId : undefined}>
+              <WalletIcon size={18} aria-hidden="true" /> My bookings
+              {/* Keyed so the badge pops again when the count changes or a ticket lands. */}
+              {count ? (
+                <span key={`${count}-${landings}`} className="wallet-badge" aria-hidden="true">
+                  {count}
+                </span>
+              ) : null}
             </NavLink>
+            {count ? (
+              <span id={walletId} className="sr-only">
+                {count} upcoming {count === 1 ? 'booking' : 'bookings'}
+              </span>
+            ) : null}
             {session?.user.role === 'ADMIN' && (
               <NavLink to="/admin/events/new" className={navClass}>
                 New event
