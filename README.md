@@ -170,7 +170,6 @@ The demo is seeded with [scripts/seed-demo.mjs](scripts/seed-demo.mjs). A separa
 - **Book button:** it checks the start time when the page renders. A page left open past an event's start still shows **Book** until the server answers 409 `EVENT_ALREADY_STARTED`, which is then shown.
 - **Expired session:** after a session expires, logging in returns to the events page, not the page you were on.
 - **No rate limiting** or account lockout.
-- **Ticket animation:** the header is not sticky, so a ticket closed while the page is scrolled flies out of the top of the window towards the off-screen My bookings link ([D-23](docs/decisions.md#d-23-ui-revamp-refining-the-box-office-ticket-phase-5)).
 - **CORS:** the API's CORS list must hold the exact live origin, because behind Vercel's proxy it cannot tell that a request is same-origin. A Vercel preview URL has a different origin, so its POSTs would be refused (not tested).
 
 ## My AI Usage

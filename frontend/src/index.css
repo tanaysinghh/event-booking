@@ -29,6 +29,8 @@
 
 @layer base {
   html {
+    /* The header's height plus its perforation and a focus ring's clearance. */
+    scroll-padding-top: calc(var(--header-height, 0px) + 1rem);
     background: var(--color-paper);
     color: var(--color-ink);
     font-family: var(--font-sans);
@@ -148,7 +150,10 @@
 
   /* The header's lower edge is a perforation: an ink rule with half-holes punched along it. */
   .site-header {
-    position: relative;
+    /* Sticky so the wallet a closed ticket flies into is always on screen. */
+    position: sticky;
+    top: 0;
+    z-index: 20;
     border-bottom: 3px solid var(--color-ink);
   }
   .site-header::after {

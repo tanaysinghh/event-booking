@@ -28,6 +28,15 @@ jobs:
           distribution: temurin
           java-version: '21'
           cache: maven
+      # mvnw downloads Maven itself, outside setup-java's cache. Runs 13 and 15 failed when that
+      # download from Maven Central failed, so keep the distribution cached and retry a cold fetch (D-23).
+      - uses: actions/cache@v4
+        with:
+          path: ~/.m2/wrapper
+          key: maven-wrapper-${{ hashFiles('backend/.mvn/wrapper/maven-wrapper.properties') }}
+      - name: Fetch Maven through the wrapper
+        working-directory: backend
+        run: for i in 1 2 3; do ./mvnw -B -q --version && exit 0; sleep 15; done; exit 1
       # Unit tests (Surefire), integration tests on Testcontainers PostgreSQL (Failsafe), JaCoCo with its 80% gate.
       - run: ./mvnw -B verify
       - if: always()
@@ -75,6 +84,15 @@ jobs:
           distribution: temurin
           java-version: '21'
           cache: maven
+      # mvnw downloads Maven itself, outside setup-java's cache. Runs 13 and 15 failed when that
+      # download from Maven Central failed, so keep the distribution cached and retry a cold fetch (D-23).
+      - uses: actions/cache@v4
+        with:
+          path: ~/.m2/wrapper
+          key: maven-wrapper-${{ hashFiles('backend/.mvn/wrapper/maven-wrapper.properties') }}
+      - name: Fetch Maven through the wrapper
+        working-directory: backend
+        run: for i in 1 2 3; do ./mvnw -B -q --version && exit 0; sleep 15; done; exit 1
       - uses: actions/setup-node@v4
         with:
           node-version: '24'
